@@ -46,7 +46,7 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   brebQr: '',
   usdRate: 4000,
   email: 'hola@romstil.co',
-  hours: 'Lun a Sáb · 9 am – 6 pm',
+  hours: 'Lunes a sábado · 8:00 a. m. – 6:00 p. m.',
   shipping: 'Entregas en toda Colombia',
   bankCert: '',
   bankCertName: '',

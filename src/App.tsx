@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { MapPin } from 'lucide-react';
+import { MapPin, Clock } from 'lucide-react';
 import Header from './components/Header';
 import PromoBar from './components/PromoBar';
 import Hero from './components/Hero';
@@ -160,8 +160,10 @@ export default function App() {
             {settings.email && <p className="text-mocha">{settings.email}</p>}
           </div>
           <div>
-            <p className="font-semibold mb-2">Horario</p>
-            <p className="text-mocha">{settings.hours}</p>
+            <p className="font-semibold mb-2">Horario de atención</p>
+            <p className="text-espresso font-medium flex items-start gap-1.5">
+              <Clock className="w-4 h-4 mt-0.5 shrink-0 text-brand" /> {settings.hours}
+            </p>
             <p className="text-mocha">{settings.shipping}</p>
             {settings.address && <p className="text-mocha mt-2">{settings.address}</p>}
             {settings.mapsUrl && (

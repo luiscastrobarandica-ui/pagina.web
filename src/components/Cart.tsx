@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { X, Trash2, MapPin, FileDown, UserRound, User, Store as StoreIcon, Truck, Minus, Plus, Copy, Check, MessageCircle, Banknote, Smartphone, KeyRound, Building2, Shirt as ShirtIcon } from 'lucide-react';
+import { X, Trash2, MapPin, FileDown, UserRound, User, Store as StoreIcon, Truck, Minus, Plus, Copy, Check, MessageCircle, Banknote, Smartphone, KeyRound, Building2, Shirt as ShirtIcon, Clock } from 'lucide-react';
 import type { CartItem, Currency } from '../data';
 import { SHIRT_COLORS, formatPrice, whatsappLink } from '../data';
 import { useSettings, certDownloadUrl } from '../settings';
@@ -375,6 +375,11 @@ export default function Cart({ open, onClose, items, currency, subtotal, setQty,
                 ) : (
                   <p className="text-[11px] text-mocha flex items-center gap-1.5">
                     <MapPin className="w-3 h-3" /> {settings.shipping}. El costo de envío te lo confirmamos por WhatsApp.
+                  </p>
+                )}
+                {settings.hours && (
+                  <p className="text-[11px] text-mocha flex items-center gap-1.5">
+                    <Clock className="w-3 h-3" /> Atendemos {(settings.hours.charAt(0).toLowerCase() + settings.hours.slice(1)).replace(/\.?$/, '.')}
                   </p>
                 )}
               </div>

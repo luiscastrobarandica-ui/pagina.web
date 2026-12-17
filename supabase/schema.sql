@@ -345,3 +345,9 @@ create policy "admin all reviews" on public.reviews
 
 grant select, insert on public.reviews to anon;
 grant select, insert, update, delete on public.reviews to authenticated;
+
+-- ---------- Horario de atención ----------
+-- Cambia el horario de ejemplo por el real (solo si aún tiene el de ejemplo; no toca uno que hayas editado).
+update public.settings
+   set data = jsonb_set(data, '{hours}', to_jsonb('Lunes a sábado · 8:00 a. m. – 6:00 p. m.'::text)), updated_at = now()
+ where id = 1 and data->>'hours' = 'Lun a Sáb · 9 am – 6 pm';
