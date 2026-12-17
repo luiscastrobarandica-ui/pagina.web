@@ -1,0 +1,247 @@
+-- =====================================================================
+-- Romstil · Esquema de base de datos para el panel de administración
+-- Ejecuta TODO este archivo una sola vez en Supabase:
+--   Dashboard → SQL Editor → New query → pegar → Run
+-- Es idempotente: puedes volver a ejecutarlo sin perder datos.
+-- =====================================================================
+
+-- ---------- Tablas ----------
+create table if not exists public.products (
+  id              text primary key,              -- mismo id que el catálogo de la web (ej: seed-urb-1)
+  name            text not null,
+  category        text not null default '',
+  price_cop       integer not null default 0 check (price_cop >= 0),
+  promo_price_cop integer check (promo_price_cop is null or promo_price_cop >= 0),
+  updated_at      timestamptz not null default now()
+);
+
+create table if not exists public.stock (
+  product_id text not null references public.products(id) on delete cascade,
+  color      text not null,
+  size       text not null check (size in ('S','M','L','XL')),
+  qty        integer not null default 0 check (qty >= 0),
+  updated_at timestamptz not null default now(),
+  primary key (product_id, color, size)
+);
+
+create table if not exists public.sales (
+  id             uuid primary key default gen_random_uuid(),
+  sold_at        timestamptz not null default now(),
+  channel        text not null check (channel in ('tienda','web')),
+  product_id     text references public.products(id) on delete set null,
+  product_name   text not null,                  -- copia del nombre al momento de la venta
+  color          text not null,
+  size           text not null check (size in ('S','M','L','XL')),
+  qty            integer not null check (qty > 0),
+  unit_price_cop integer not null check (unit_price_cop >= 0),
+  payment        text not null check (payment in ('Efectivo','Nequi','Llave Bre-B','Transferencia','Tarjeta','Otro')),
+  note           text,
+  from_stock     integer not null default 0 check (from_stock >= 0), -- unidades descontadas del inventario
+  voided         boolean not null default false,
+  created_by     uuid default auth.uid(),
+  created_at     timestamptz not null default now()
+);
+
+create index if not exists sales_sold_at_idx on public.sales (sold_at desc);
+
+-- ---------- Catálogo completo en la base de datos (lo ven todos los visitantes) ----------
+alter table public.products add column if not exists tag        text;
+alter table public.products add column if not exists image      text not null default '';
+alter table public.products add column if not exists colors     text[] not null default array['Blanco','Negro'];
+alter table public.products add column if not exists sizes      text[] not null default array['S','M','L','XL'];
+alter table public.products add column if not exists rating     numeric(2,1) not null default 4.8;
+alter table public.products add column if not exists reviews    integer not null default 0;
+alter table public.products add column if not exists available  boolean not null default true;
+alter table public.products add column if not exists sort_order integer not null default 0;
+
+-- ---------- Seguridad (RLS): solo usuarios autenticados (admin) ----------
+alter table public.products enable row level security;
+alter table public.stock    enable row level security;
+alter table public.sales    enable row level security;
+
+drop policy if exists "admin all products" on public.products;
+create policy "admin all products" on public.products
+  for all to authenticated using (true) with check (true);
+
+-- Cualquier visitante (anónimo) puede LEER el catálogo; solo el admin lo modifica.
+drop policy if exists "public read products" on public.products;
+create policy "public read products" on public.products
+  for select to anon, authenticated using (true);
+
+drop policy if exists "admin all stock" on public.stock;
+create policy "admin all stock" on public.stock
+  for all to authenticated using (true) with check (true);
+
+drop policy if exists "admin all sales" on public.sales;
+create policy "admin all sales" on public.sales
+  for all to authenticated using (true) with check (true);
+
+-- ---------- Registrar venta (descuenta inventario sin dejarlo negativo) ----------
+-- p_product_id puede ser NULL para camisetas personalizadas (DTF): se usa p_product_name y no toca inventario.
+drop function if exists public.register_sale(text, text, text, integer, integer, text, text, text, timestamptz);
+
+create or replace function public.register_sale(
+  p_product_id   text,
+  p_color        text,
+  p_size         text,
+  p_qty          integer,
+  p_unit_price   integer,
+  p_channel      text,
+  p_payment      text,
+  p_note         text,
+  p_sold_at      timestamptz,
+  p_product_name text default null
+) returns public.sales
+language plpgsql
+security invoker
+set search_path = public
+as $$
+declare
+  v_name  text;
+  v_avail integer;
+  v_take  integer := 0;
+  v_sale  public.sales;
+begin
+  if auth.uid() is null then
+    raise exception 'Debes iniciar sesión para registrar ventas';
+  end if;
+  if p_qty is null or p_qty < 1 then
+    raise exception 'La cantidad debe ser al menos 1';
+  end if;
+
+  if p_product_id is null then
+    v_name := coalesce(nullif(trim(p_product_name), ''), 'Diseño DTF personalizado');
+  else
+    select name into v_name from public.products where id = p_product_id;
+    if v_name is null then
+      raise exception 'El diseño no existe en la base de datos (abre la pestaña Inventario para sincronizar el catálogo)';
+    end if;
+
+    -- Bloquea la fila de stock para evitar carreras entre dos ventas simultáneas
+    select qty into v_avail from public.stock
+     where product_id = p_product_id and color = p_color and size = p_size
+     for update;
+
+    v_take := least(coalesce(v_avail, 0), p_qty);
+
+    if v_take > 0 then
+      update public.stock
+         set qty = qty - v_take, updated_at = now()
+       where product_id = p_product_id and color = p_color and size = p_size;
+    end if;
+  end if;
+
+  insert into public.sales (sold_at, channel, product_id, product_name, color, size, qty,
+                            unit_price_cop, payment, note, from_stock)
+  values (coalesce(p_sold_at, now()), p_channel, p_product_id, v_name, p_color, p_size, p_qty,
+          p_unit_price, p_payment, nullif(trim(p_note), ''), v_take)
+  returning * into v_sale;
+
+  return v_sale;
+end;
+$$;
+
+-- ---------- Anular venta (devuelve al inventario lo que se descontó) ----------
+create or replace function public.void_sale(p_sale_id uuid)
+returns void
+language plpgsql
+security invoker
+set search_path = public
+as $$
+declare
+  v_sale public.sales;
+begin
+  if auth.uid() is null then
+    raise exception 'Debes iniciar sesión para anular ventas';
+  end if;
+
+  select * into v_sale from public.sales where id = p_sale_id for update;
+  if not found then
+    raise exception 'La venta no existe';
+  end if;
+  if v_sale.voided then
+    return; -- ya estaba anulada
+  end if;
+
+  update public.sales set voided = true where id = p_sale_id;
+
+  if v_sale.from_stock > 0 and v_sale.product_id is not null then
+    insert into public.stock (product_id, color, size, qty)
+    values (v_sale.product_id, v_sale.color, v_sale.size, v_sale.from_stock)
+    on conflict (product_id, color, size)
+    do update set qty = public.stock.qty + excluded.qty, updated_at = now();
+  end if;
+end;
+$$;
+
+grant execute on function public.register_sale(text, text, text, integer, integer, text, text, text, timestamptz, text) to authenticated;
+grant execute on function public.void_sale(uuid) to authenticated;
+
+
+-- ---------- Imágenes del catálogo (Supabase Storage) ----------
+-- Bucket público: cualquiera ve las fotos, solo el admin sube/borra.
+insert into storage.buckets (id, name, public)
+values ('product-images', 'product-images', true)
+on conflict (id) do update set public = true;
+
+drop policy if exists "admin upload product images" on storage.objects;
+create policy "admin upload product images" on storage.objects
+  for insert to authenticated with check (bucket_id = 'product-images');
+
+drop policy if exists "admin update product images" on storage.objects;
+create policy "admin update product images" on storage.objects
+  for update to authenticated using (bucket_id = 'product-images');
+
+drop policy if exists "admin delete product images" on storage.objects;
+create policy "admin delete product images" on storage.objects
+  for delete to authenticated using (bucket_id = 'product-images');
+
+drop policy if exists "public read product images" on storage.objects;
+create policy "public read product images" on storage.objects
+  for select to anon, authenticated using (bucket_id = 'product-images');
+
+-- ---------- Ajustes de la tienda (WhatsApp, Nequi, Bre-B, QR, contacto) ----------
+create table if not exists public.settings (
+  id         integer primary key default 1 check (id = 1),  -- una sola fila
+  data       jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.settings enable row level security;
+
+drop policy if exists "public read settings" on public.settings;
+create policy "public read settings" on public.settings
+  for select to anon, authenticated using (true);
+
+drop policy if exists "admin write settings" on public.settings;
+create policy "admin write settings" on public.settings
+  for all to authenticated using (true) with check (true);
+
+
+-- ---------- Pedidos de la web (quedan pendientes hasta que el admin los confirma) ----------
+create table if not exists public.orders (
+  id         uuid primary key default gen_random_uuid(),
+  code       text not null unique,                    -- RS-4F7K2, va en el mensaje de WhatsApp
+  created_at timestamptz not null default now(),
+  status     text not null default 'pendiente' check (status in ('pendiente','confirmado','cancelado')),
+  customer   jsonb not null default '{}'::jsonb,      -- nombre, celular, ciudad, dirección, empresa, NIT…
+  items      jsonb not null default '[]'::jsonb,      -- productos del pedido (sin imágenes)
+  subtotal   integer not null default 0 check (subtotal >= 0),
+  payment    text not null default '',
+  updated_at timestamptz not null default now(),
+  -- límites para evitar abusos desde la web pública
+  constraint orders_size_ck check (octet_length(customer::text) < 4000 and octet_length(items::text) < 30000)
+);
+
+create index if not exists orders_created_idx on public.orders (created_at desc);
+
+alter table public.orders enable row level security;
+
+-- Los clientes (anónimos) solo pueden CREAR pedidos pendientes; no pueden leer ni cambiar ninguno.
+drop policy if exists "public create orders" on public.orders;
+create policy "public create orders" on public.orders
+  for insert to anon, authenticated with check (status = 'pendiente');
+
+drop policy if exists "admin all orders" on public.orders;
+create policy "admin all orders" on public.orders
+  for all to authenticated using (true) with check (true);

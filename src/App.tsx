@@ -1,0 +1,173 @@
+import { useEffect, useMemo, useState } from 'react';
+import Header from './components/Header';
+import PromoBar from './components/PromoBar';
+import Hero from './components/Hero';
+import Catalog from './components/Catalog';
+import Customizer from './components/Customizer';
+import Wholesale from './components/Wholesale';
+import Cart from './components/Cart';
+import Admin from './components/Admin';
+import { useProducts } from './store';
+import { loadSettings, useSettings } from './settings';
+import { useCart } from './useCart';
+import type { Currency, ShirtColorName, Size } from './data';
+import { formatPrice } from './data';
+import logo from './assets/logo.webp?inline';
+
+export default function App() {
+  const catalog = useProducts();
+  const settings = useSettings(); // re-render prices/links when the owner changes the settings
+
+  useEffect(() => {
+    loadSettings();
+  }, []);
+
+  const waPretty = settings.whatsapp.replace(/^57(\d{3})(\d{3})(\d{4})$/, '+57 $1 $2 $3');
+  const { products } = catalog;
+  const { items, add, setQty, remove, clear, subtotal } = useCart();
+  const [currency, setCurrency] = useState<Currency>('COP');
+  const [cartOpen, setCartOpen] = useState(false);
+  const [adminOpen, setAdminOpen] = useState(false);
+
+  // Esc closes the cart / admin panel; lock page scroll while one is open
+  useEffect(() => {
+    const anyOpen = cartOpen || adminOpen;
+    document.body.style.overflow = anyOpen ? 'hidden' : '';
+    if (!anyOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setCartOpen(false);
+        setAdminOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = '';
+    };
+  }, [cartOpen, adminOpen]);
+
+  // The owner picks the hero product in Admin → Catálogo (★ Destacar); fallback: first available
+  const featured = useMemo(
+    () => products.find(p => p.id === settings.featuredId && p.available) ?? products.find(p => p.available) ?? products[0],
+    [products, settings.featuredId]
+  );
+
+  const addProduct = (product: (typeof products)[number], color: ShirtColorName, size: Size) => {
+    const finalPrice = product.promoPrice != null && product.promoPrice < product.price ? product.promoPrice : product.price;
+    add({
+      key: `${product.id}-${color}-${size}`,
+      name: product.name,
+      detail: `${color} · Talla ${size}`,
+      productId: product.id,
+      color,
+      size,
+      price: finalPrice,
+      qty: 1,
+      image: product.image,
+    });
+  };
+
+  const cartCount = items.reduce((n, i) => n + i.qty, 0);
+
+  if (catalog.initialLoading) {
+    return (
+      <div className="min-h-screen grid place-items-center text-mocha">
+        <div className="flex flex-col items-center gap-3">
+          <span className="w-10 h-10 rounded-full border-4 border-peach border-t-brand animate-spin" />
+          <p className="text-sm">Cargando catálogo…</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!featured) {
+    return (
+      <div className="min-h-screen grid place-items-center text-mocha p-6 text-center">
+        <div className="space-y-4">
+          <p>No hay productos en el catálogo. Usa el panel Admin para restaurarlo.</p>
+          <button
+            onClick={() => setAdminOpen(true)}
+            className="bg-espresso text-bone rounded-full px-5 py-2.5 text-sm font-bold hover:bg-brand transition-colors"
+          >
+            Abrir panel Admin
+          </button>
+        </div>
+        <Admin open={adminOpen} onClose={() => setAdminOpen(false)} catalog={catalog} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen">
+      <PromoBar />
+      <Header
+        currency={currency}
+        onCurrencyChange={setCurrency}
+        cartCount={cartCount}
+        onOpenCart={() => setCartOpen(true)}
+        onOpenAdmin={() => setAdminOpen(true)}
+      />
+      <main>
+        <Hero featured={featured} currency={currency} onAdd={addProduct} />
+        <Catalog products={products} currency={currency} onAdd={addProduct} />
+        <Customizer
+          currency={currency}
+          onAdd={item => add({ ...item, key: `dtf-${Date.now()}` })}
+        />
+        <Wholesale currency={currency} />
+      </main>
+
+      <footer className="border-t border-border bg-sand/60">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 grid sm:grid-cols-3 gap-8 text-sm">
+          <div>
+            <div className="flex items-center gap-3 mb-3">
+              <img src={logo} alt="RomStil · Moda con identidad" width={56} height={56} className="w-14 h-14 rounded-full" />
+              <div>
+                <p className="font-display font-bold text-lg leading-tight">RomStil</p>
+                <p className="text-xs font-semibold text-brand">Moda con identidad</p>
+              </div>
+            </div>
+            <p className="text-mocha">Estudio de estampado DTF. Camisetas de algodón pesado hechas para durar.</p>
+          </div>
+          <div>
+            <p className="font-semibold mb-2">Contacto</p>
+            <a href={`https://wa.me/${settings.whatsapp}`} target="_blank" rel="noopener noreferrer" className="block text-mocha hover:text-brand">
+              WhatsApp: {waPretty}
+            </a>
+            {settings.email && <p className="text-mocha">{settings.email}</p>}
+          </div>
+          <div>
+            <p className="font-semibold mb-2">Horario</p>
+            <p className="text-mocha">{settings.hours}</p>
+            <p className="text-mocha">{settings.shipping}</p>
+          </div>
+        </div>
+        <div className="border-t border-border py-4 text-center text-xs text-mocha">
+          © {new Date().getFullYear()} Romstil · Estampado DTF de alta durabilidad
+        </div>
+      </footer>
+
+      <Cart
+        open={cartOpen}
+        onClose={() => setCartOpen(false)}
+        items={items}
+        currency={currency}
+        subtotal={subtotal}
+        setQty={setQty}
+        remove={remove}
+        clear={clear}
+      />
+      <Admin open={adminOpen} onClose={() => setAdminOpen(false)} catalog={catalog} />
+
+      {cartCount > 0 && !cartOpen && (
+        <button
+          onClick={() => setCartOpen(true)}
+          className="fixed bottom-5 right-5 z-40 bg-brand text-white rounded-full shadow-soft px-5 py-3 text-sm font-bold flex items-center gap-2 hover:bg-brand-light transition-colors animate-pop-in"
+        >
+          {formatPrice(subtotal, currency)} · Ver carrito ({cartCount})
+        </button>
+      )}
+    </div>
+  );
+}
