@@ -12,10 +12,11 @@ interface DemoDb {
   orders: Row[];
   settings: Row[];
   visits: Row[];
+  reviews: Row[];
 }
 
 const KEY = 'romstil_demo_db_v1';
-const EMPTY: DemoDb = { products: [], stock: [], sales: [], orders: [], settings: [], visits: [] };
+const EMPTY: DemoDb = { products: [], stock: [], sales: [], orders: [], settings: [], visits: [], reviews: [] };
 let memory: DemoDb | null = null;
 /** false when the browser blocks storage (private mode, embedded previews): data then lives in memory only. */
 let persist = true;
@@ -75,6 +76,7 @@ const PK: Record<keyof DemoDb, string[]> = {
   orders: ['id'],
   settings: ['id'],
   visits: ['day'],
+  reviews: ['id'],
 };
 
 function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
@@ -294,6 +296,7 @@ export const demoFetch: typeof fetch = async (input, init) => {
       const written: Row[] = [];
       for (const row of incoming) {
         if (table === 'orders' && row.status !== 'pendiente') return pgError('new row violates row-level security policy', '42501', 403);
+        if (table === 'reviews' && (row.approved || row.reply)) return pgError('new row violates row-level security policy', '42501', 403);
         const i = db[table].findIndex(r => samePk(table, r, row, conflict));
         if (i >= 0) {
           if (ignore) continue;
@@ -302,7 +305,8 @@ export const demoFetch: typeof fetch = async (input, init) => {
           written.push(db[table][i]);
         } else {
           const fresh: Row = { ...row };
-          if ((table === 'sales' || table === 'orders') && !fresh.id) fresh.id = uuid();
+          if ((table === 'sales' || table === 'orders' || table === 'reviews') && !fresh.id) fresh.id = uuid();
+          if (table === 'reviews' && !fresh.created_at) fresh.created_at = new Date().toISOString();
           if (table === 'orders' && !fresh.created_at) fresh.created_at = new Date().toISOString();
           db[table].push(fresh);
           written.push(fresh);

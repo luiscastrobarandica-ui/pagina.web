@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { X, Lock, LogOut, Plus, Trash2, RotateCcw, Upload, Percent, Eye, EyeOff, Receipt, Boxes, BarChart3, Settings2, Inbox, Pencil, Star, Loader2, AlertTriangle, Cloud, CloudOff, Shirt as ShirtIcon } from 'lucide-react';
+import { X, Lock, LogOut, Plus, Trash2, RotateCcw, Upload, Percent, Eye, EyeOff, Receipt, Boxes, BarChart3, Settings2, Inbox, Pencil, Star, Loader2, AlertTriangle, Cloud, CloudOff, Shirt as ShirtIcon, MessageSquareHeart } from 'lucide-react';
 import type { CategoryName, Product, ShirtColorName, Size } from '../data';
 import { ALL_SIZES, CATEGORIES, SHIRT_COLORS } from '../data';
 import { INITIAL_PRODUCTS, useProducts } from '../store';
@@ -13,6 +13,8 @@ import SalesTab from './admin/SalesTab';
 import InventoryTab from './admin/InventoryTab';
 import SummaryTab from './admin/SummaryTab';
 import SettingsTab from './admin/SettingsTab';
+import ReviewsTab from './admin/ReviewsTab';
+import { fetchAllReviews } from '../lib/reviewsApi';
 import OrdersTab from './admin/OrdersTab';
 import { fetchOrders } from '../lib/ordersApi';
 import { getSettings, saveSettings, useSettings } from '../settings';
@@ -32,7 +34,7 @@ interface AdminPanelProps {
 }
 
 type Mode = 'login' | 'panel';
-type TabId = 'pedidos' | 'ventas' | 'inventario' | 'resumen' | 'catalogo' | 'ajustes';
+type TabId = 'pedidos' | 'ventas' | 'inventario' | 'resumen' | 'catalogo' | 'resenas' | 'ajustes';
 
 const TABS: { id: TabId; label: string; icon: typeof Receipt }[] = [
   { id: 'pedidos', label: 'Pedidos', icon: Inbox },
@@ -40,6 +42,7 @@ const TABS: { id: TabId; label: string; icon: typeof Receipt }[] = [
   { id: 'inventario', label: 'Inventario', icon: Boxes },
   { id: 'resumen', label: 'Resumen', icon: BarChart3 },
   { id: 'catalogo', label: 'Catálogo', icon: ShirtIcon },
+  { id: 'resenas', label: 'Reseñas', icon: MessageSquareHeart },
   { id: 'ajustes', label: 'Ajustes', icon: Settings2 },
 ];
 
@@ -206,6 +209,7 @@ function AdminPanel({ catalog, onSignOut }: AdminPanelProps) {
   const { products, setProducts } = catalog;
   const [tab, setTab] = useState<TabId>('pedidos');
   const [pending, setPending] = useState<number | null>(null);
+  const [pendingReviews, setPendingReviews] = useState<number | null>(null);
   const [resetArm, setResetArm] = useState(false);
 
   // Badge with the number of web orders waiting for confirmation
@@ -213,6 +217,9 @@ function AdminPanel({ catalog, onSignOut }: AdminPanelProps) {
     let alive = true;
     fetchOrders()
       .then(rows => alive && setPending(rows.filter(o => o.status === 'pendiente').length))
+      .catch(() => {});
+    fetchAllReviews()
+      .then(rows => alive && setPendingReviews(rows.filter(r => !r.approved).length))
       .catch(() => {});
     return () => {
       alive = false;
@@ -307,7 +314,7 @@ function AdminPanel({ catalog, onSignOut }: AdminPanelProps) {
       colors: draft.colors,
       size: draft.category,
       sizes: ALL_SIZES.filter(s => draft.sizes.includes(s)),
-      rating: editing?.rating ?? 4.8,
+      rating: editing?.rating ?? 0,
       reviews: editing?.reviews ?? 0,
       available: editing?.available ?? true,
       promoPrice: draft.promo && Number(draft.promoPrice) > 0 && Number(draft.promoPrice) < price ? Number(draft.promoPrice) : null,
@@ -366,7 +373,7 @@ function AdminPanel({ catalog, onSignOut }: AdminPanelProps) {
 
   return (
     <div className="p-5 pt-3 space-y-5 overflow-y-auto max-h-[calc(90vh-3.5rem)]">
-      <div role="tablist" aria-label="Secciones del panel" className="grid grid-cols-3 sm:grid-cols-6 gap-1 sticky -top-3 bg-bone z-10 -mx-5 px-5 pt-4 pb-2 border-b border-border/60">
+      <div role="tablist" aria-label="Secciones del panel" className="grid grid-cols-4 sm:grid-cols-7 gap-1 sticky -top-3 bg-bone z-10 -mx-5 px-5 pt-4 pb-2 border-b border-border/60">
         {TABS.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
@@ -379,9 +386,9 @@ function AdminPanel({ catalog, onSignOut }: AdminPanelProps) {
           >
             <Icon className="w-4 h-4" />
             {label}
-            {id === 'pedidos' && !!pending && (
-              <span className="absolute top-1 right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-brand text-white text-[10px] leading-[18px]" aria-label={`${pending} pendientes`}>
-                {pending}
+            {((id === 'pedidos' && !!pending) || (id === 'resenas' && !!pendingReviews)) && (
+              <span className="absolute top-1 right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-brand text-white text-[10px] leading-[18px]" aria-label={`${id === 'pedidos' ? pending : pendingReviews} pendientes`}>
+                {id === 'pedidos' ? pending : pendingReviews}
               </span>
             )}
           </button>
@@ -665,6 +672,7 @@ function AdminPanel({ catalog, onSignOut }: AdminPanelProps) {
       {tab === 'ventas' && <SalesTab products={products} configured={true} />}
       {tab === 'inventario' && <InventoryTab products={products} configured={true} />}
       {tab === 'resumen' && <SummaryTab products={products} configured={true} />}
+      {tab === 'resenas' && <ReviewsTab onPendingChange={setPendingReviews} />}
       {tab === 'ajustes' && <SettingsTab products={products} />}
 
       {isDemoMode && (

@@ -311,3 +311,37 @@ grant select on public.products, public.settings to anon;
 grant insert on public.orders to anon;
 grant select, insert, update, delete on public.products, public.stock, public.sales, public.settings, public.orders to authenticated;
 grant select on public.visits to authenticated;
+
+-- ---------- Reseñas de clientes ----------
+-- Cualquiera puede ESCRIBIR una reseña, pero solo se publica cuando el admin la aprueba.
+create table if not exists public.reviews (
+  id           uuid primary key default gen_random_uuid(),
+  created_at   timestamptz not null default now(),
+  name         text not null check (char_length(name) between 2 and 60),
+  city         text not null default '' check (char_length(city) <= 60),
+  rating       integer not null check (rating between 1 and 5),
+  comment      text not null check (char_length(comment) between 5 and 600),
+  product_id   text,
+  product_name text not null default '' check (char_length(product_name) <= 120),
+  approved     boolean not null default false,
+  reply        text not null default '' check (char_length(reply) <= 600)
+);
+
+create index if not exists reviews_created_idx on public.reviews (created_at desc);
+
+alter table public.reviews enable row level security;
+
+drop policy if exists "public read approved reviews" on public.reviews;
+create policy "public read approved reviews" on public.reviews
+  for select to anon using (approved);
+
+drop policy if exists "public create reviews" on public.reviews;
+create policy "public create reviews" on public.reviews
+  for insert to anon, authenticated with check (approved = false and reply = '');
+
+drop policy if exists "admin all reviews" on public.reviews;
+create policy "admin all reviews" on public.reviews
+  for all to authenticated using (true) with check (true);
+
+grant select, insert on public.reviews to anon;
+grant select, insert, update, delete on public.reviews to authenticated;

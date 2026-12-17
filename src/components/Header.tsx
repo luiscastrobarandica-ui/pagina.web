@@ -26,6 +26,7 @@ export default function Header({ currency, onCurrencyChange, cartCount, onOpenCa
           <a href="#catalogo" className="hover:text-brand transition-colors">Catálogo</a>
           <a href="#personalizador" className="hover:text-brand transition-colors">Personalizador</a>
           <a href="#mayorista" className="hover:text-brand transition-colors">Mayorista</a>
+          <a href="#resenas" className="hover:text-brand transition-colors">Reseñas</a>
         </nav>
 
         <div className="flex items-center gap-2 sm:gap-3">
@@ -73,6 +74,7 @@ export default function Header({ currency, onCurrencyChange, cartCount, onOpenCa
           ['#catalogo', 'Catálogo'],
           ['#personalizador', 'Personaliza la tuya'],
           ['#mayorista', 'Precios mayoristas'],
+          ['#resenas', 'Reseñas'],
         ].map(([href, label]) => (
           <a key={href} href={href} className="shrink-0 rounded-full border border-border bg-white px-3 py-1.5 text-mocha hover:text-brand hover:border-brand">
             {label}

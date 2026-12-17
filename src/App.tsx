@@ -7,6 +7,8 @@ import Catalog from './components/Catalog';
 import Customizer from './components/Customizer';
 import Wholesale from './components/Wholesale';
 import OrderLookup from './components/OrderLookup';
+import Reviews from './components/Reviews';
+import { fetchPublicReviews, ratingsByProduct, type Review } from './lib/reviewsApi';
 import { logVisit } from './lib/visits';
 import Cart from './components/Cart';
 import Admin from './components/Admin';
@@ -28,6 +30,10 @@ export default function App() {
   useEffect(() => {
     loadSettings();
   }, []);
+
+  // Reseñas aprobadas (se recargan al cerrar el panel, por si el admin aprobó alguna)
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const ratings = useMemo(() => ratingsByProduct(reviews), [reviews]);
 
   const waPretty = settings.whatsapp.replace(/^57(\d{3})(\d{3})(\d{4})$/, '+57 $1 $2 $3');
   const { products } = catalog;
@@ -53,6 +59,11 @@ export default function App() {
       document.body.style.overflow = '';
     };
   }, [cartOpen, adminOpen]);
+
+  useEffect(() => {
+    if (adminOpen) return;
+    fetchPublicReviews().then(setReviews).catch(() => {});
+  }, [adminOpen]);
 
   // The owner picks the hero product in Admin → Catálogo (★ Destacar); fallback: first available
   const featured = useMemo(
@@ -119,12 +130,13 @@ export default function App() {
       />
       <main>
         <Hero featured={featured} currency={currency} onAdd={addProduct} />
-        <Catalog products={products} currency={currency} onAdd={addProduct} />
+        <Catalog products={products} currency={currency} onAdd={addProduct} ratings={ratings} />
         <Customizer
           currency={currency}
           onAdd={item => add({ ...item, key: `dtf-${Date.now()}` })}
         />
         <Wholesale currency={currency} />
+        <Reviews reviews={reviews} products={products} />
         <OrderLookup />
       </main>
 
@@ -163,6 +175,7 @@ export default function App() {
               </a>
             )}
             <a href="#pedido" className="block mt-2 text-mocha hover:text-brand">Consultar mi pedido</a>
+            <a href="#resenas" className="block mt-2 text-mocha hover:text-brand">Reseñas de clientes</a>
           </div>
         </div>
         <div className="border-t border-border py-4 text-center text-xs text-mocha">

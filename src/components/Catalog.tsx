@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ShoppingBag, Check } from 'lucide-react';
+import { ShoppingBag, Check, Star } from 'lucide-react';
 import type { Currency, Fabric, Product, ShirtColorName, Size } from '../data';
 import { CATEGORIES, SHIRT_COLORS, fabricPrice, formatPrice } from '../data';
 import { useSettings } from '../settings';
@@ -9,6 +9,8 @@ interface CatalogProps {
   products: Product[];
   currency: Currency;
   onAdd: (product: Product, color: ShirtColorName, size: Size, fabric: Fabric) => void;
+  /** Promedio real de reseñas aprobadas por producto. */
+  ratings?: Record<string, { avg: number; count: number }>;
 }
 
 function discountPct(p: Product): number | null {
@@ -18,7 +20,7 @@ function discountPct(p: Product): number | null {
   return null;
 }
 
-function ProductCard({ product, currency, onAdd }: { product: Product; currency: Currency; onAdd: CatalogProps['onAdd'] }) {
+function ProductCard({ product, currency, onAdd, rating }: { product: Product; currency: Currency; onAdd: CatalogProps['onAdd']; rating?: { avg: number; count: number } }) {
   const [color, setColor] = useState<ShirtColorName>(product.colors[0]);
   const [size, setSize] = useState<Size>(product.sizes[0]);
   const [fabric, setFabric] = useState<Fabric>('Polialgodón');
@@ -73,6 +75,13 @@ function ProductCard({ product, currency, onAdd }: { product: Product; currency:
         <div className="min-w-0">
           <h3 className="font-semibold leading-tight text-sm sm:text-base">{product.name}</h3>
           <p className="text-[10px] sm:text-xs uppercase tracking-wider text-mocha mt-0.5 truncate">{product.category}</p>
+          {rating && rating.count > 0 && (
+            <a href="#resenas" className="mt-1 inline-flex items-center gap-1 text-[11px] sm:text-xs text-mocha hover:text-brand">
+              <Star className="w-3.5 h-3.5 text-brand fill-brand" aria-hidden />
+              <span className="font-semibold text-espresso">{rating.avg.toFixed(1)}</span>
+              <span>({rating.count} {rating.count === 1 ? 'reseña' : 'reseñas'})</span>
+            </a>
+          )}
         </div>
 
         <div className="mt-2 sm:mt-3 flex flex-wrap items-baseline gap-x-2">
@@ -150,7 +159,7 @@ function ProductCard({ product, currency, onAdd }: { product: Product; currency:
   );
 }
 
-export default function Catalog({ products, currency, onAdd }: CatalogProps) {
+export default function Catalog({ products, currency, onAdd, ratings }: CatalogProps) {
   const [active, setActive] = useState<string>('Todos');
   const filtered = useMemo(
     () => (active === 'Todos' ? products : products.filter(p => p.category === active)),
@@ -188,7 +197,7 @@ export default function Catalog({ products, currency, onAdd }: CatalogProps) {
       ) : (
         <div className="mt-8 grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
           {filtered.map(p => (
-            <ProductCard key={p.id} product={p} currency={currency} onAdd={onAdd} />
+            <ProductCard key={p.id} product={p} currency={currency} onAdd={onAdd} rating={ratings?.[p.id]} />
           ))}
         </div>
       )}
