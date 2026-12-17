@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, Loader2, AlertTriangle, Upload, Trash2, MessageCircle, Smartphone, KeyRound, DollarSign, Mail, Clock, Truck, FileText, Building2, ExternalLink, Megaphone } from 'lucide-react';
+import { Check, Loader2, AlertTriangle, Upload, Trash2, MessageCircle, Smartphone, KeyRound, DollarSign, Mail, Clock, Truck, MapPin, FileText, Building2, ExternalLink, Megaphone } from 'lucide-react';
 import { useSettings, saveSettings, promoLive } from '../../settings';
 import type { Product } from '../../data';
 import { todayIso } from '../../lib/format';
@@ -406,6 +406,18 @@ export default function SettingsTab({ products }: { products: Product[] }) {
         <div>
           <Label icon={Truck} htmlFor="set-ship">Texto de envíos</Label>
           <input id="set-ship" className={inputCls} value={draft.shipping} onChange={e => set('shipping', e.target.value)} />
+        </div>
+        <div>
+          <Label icon={MapPin} htmlFor="set-address">Dirección del taller (opcional)</Label>
+          <input id="set-address" className={inputCls} placeholder="Ej: Calle 10 # 5-20, Santa Marta" value={draft.address} onChange={e => set('address', e.target.value)} />
+        </div>
+        <div>
+          <Label icon={MapPin} htmlFor="set-maps">Enlace de Google Maps</Label>
+          <input id="set-maps" className={inputCls} type="url" value={draft.mapsUrl} onChange={e => set('mapsUrl', e.target.value.trim())} />
+          <p className="text-[11px] text-mocha mt-1">
+            En Google Maps busca tu taller → Compartir → Copiar vínculo.{' '}
+            {draft.mapsUrl && <a href={draft.mapsUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand underline">Probar enlace</a>}
+          </p>
         </div>
       </div>
 

@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
+import { MapPin } from 'lucide-react';
 import Header from './components/Header';
 import PromoBar from './components/PromoBar';
 import Hero from './components/Hero';
 import Catalog from './components/Catalog';
 import Customizer from './components/Customizer';
 import Wholesale from './components/Wholesale';
+import OrderLookup from './components/OrderLookup';
+import { logVisit } from './lib/visits';
 import Cart from './components/Cart';
 import Admin from './components/Admin';
 import { useProducts } from './store';
@@ -17,6 +20,10 @@ import logo from './assets/logo.webp?inline';
 export default function App() {
   const catalog = useProducts();
   const settings = useSettings(); // re-render prices/links when the owner changes the settings
+
+  useEffect(() => {
+    logVisit();
+  }, []);
 
   useEffect(() => {
     loadSettings();
@@ -63,6 +70,7 @@ export default function App() {
       productId: product.id,
       color,
       size,
+      fabric,
       price: finalPrice,
       qty: 1,
       image: product.image,
@@ -117,6 +125,7 @@ export default function App() {
           onAdd={item => add({ ...item, key: `dtf-${Date.now()}` })}
         />
         <Wholesale currency={currency} />
+        <OrderLookup />
       </main>
 
       <footer className="border-t border-border bg-sand/60">
@@ -129,7 +138,7 @@ export default function App() {
                 <p className="text-xs font-semibold text-brand">Moda con identidad</p>
               </div>
             </div>
-            <p className="text-mocha">Estudio de estampado DTF. Camisetas de algodón pesado hechas para durar.</p>
+            <p className="text-mocha">Estudio de estampado DTF. Camisetas en algodón pesado y polialgodón, hechas para durar.</p>
           </div>
           <div>
             <p className="font-semibold mb-2">Contacto</p>
@@ -142,6 +151,18 @@ export default function App() {
             <p className="font-semibold mb-2">Horario</p>
             <p className="text-mocha">{settings.hours}</p>
             <p className="text-mocha">{settings.shipping}</p>
+            {settings.address && <p className="text-mocha mt-2">{settings.address}</p>}
+            {settings.mapsUrl && (
+              <a
+                href={settings.mapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 mt-2 rounded-full border border-border bg-white px-3 py-1.5 text-xs font-bold text-espresso hover:border-brand hover:text-brand"
+              >
+                <MapPin className="w-3.5 h-3.5" /> Cómo llegar
+              </a>
+            )}
+            <a href="#pedido" className="block mt-2 text-mocha hover:text-brand">Consultar mi pedido</a>
           </div>
         </div>
         <div className="border-t border-border py-4 text-center text-xs text-mocha">

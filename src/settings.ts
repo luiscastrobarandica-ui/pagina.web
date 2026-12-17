@@ -33,6 +33,8 @@ export interface StoreSettings {
   promoEnds: string;     // YYYY-MM-DD (inclusive, Colombia time); '' = no end date
   promoLink: string;     // product id, or '' → catalog, or '#personalizador' / '#mayorista'
   shirtPhotos: Record<string, Partial<Record<ShirtView, ShirtPhoto>>>; // by colour name
+  address: string;      // dirección escrita del taller ('' = no se muestra)
+  mapsUrl: string;      // enlace de Google Maps del taller
   heavyExtra: number;   // COP que cuesta de más el Algodón pesado frente al Polialgodón (0 = mismo precio)
 }
 
@@ -57,6 +59,8 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   promoLink: '',
   shirtPhotos: {},
   heavyExtra: 0,
+  address: '',
+  mapsUrl: 'https://maps.app.goo.gl/8R7EELHZPvDmY5MX9',
 };
 
 const clamp = (n: unknown, lo: number, hi: number, dflt: number) => {
@@ -110,6 +114,8 @@ function sanitize(raw: unknown): StoreSettings {
     promoEnds: /^\d{4}-\d{2}-\d{2}$/.test(str('promoEnds')) ? str('promoEnds') : '',
     promoLink: str('promoLink'),
     shirtPhotos: sanitizePhotos(o.shirtPhotos),
+    address: str('address').slice(0, 200),
+    mapsUrl: /^https:\/\/[^\s]+$/.test(str('mapsUrl')) ? str('mapsUrl') : DEFAULT_SETTINGS.mapsUrl,
     heavyExtra: Math.round(clamp(o.heavyExtra, 0, 1_000_000, 0)),
   };
 }

@@ -49,6 +49,7 @@ export interface CartItem {
   productId?: string; // catalog shirt (absent for custom DTF designs)
   color?: string;
   size?: Size;
+  fabric?: Fabric;
   mockup?: SideMockup & {
     base: ShirtColorName;
     view?: 'Frente' | 'Espalda';

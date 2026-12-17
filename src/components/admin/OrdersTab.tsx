@@ -2,8 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { Inbox, Check, X, Loader2, AlertTriangle, RefreshCw, MessageCircle, Building2, Truck, Store, Undo2 } from 'lucide-react';
 import type { Product } from '../../data';
 import { ensureCatalogSynced, friendlyError, registerSale } from '../../lib/adminApi';
-import { fetchOrders, updateOrder, PAYMENT_LABEL } from '../../lib/ordersApi';
-import type { OrderRow, OrderStatus } from '../../lib/ordersApi';
+import { fetchOrders, updateOrder, itemFabric, PAYMENT_LABEL, STAGES } from '../../lib/ordersApi';
+import type { OrderRow, OrderStage, OrderStatus } from '../../lib/ordersApi';
 import { formatCop } from '../../lib/format';
 
 interface OrdersTabProps {
@@ -74,6 +74,7 @@ export default function OrdersTab({ products, onPendingChange }: OrdersTabProps)
           productName: `${it.name}${it.detail ? ` (${it.detail})` : ''}`.slice(0, 200),
           color: it.color || 'Blanco',
           size: (it.size || 'M') as 'S' | 'M' | 'L' | 'XL',
+          fabric: itemFabric(it),
           qty: it.qty,
           unitPriceCop: it.price,
           channel: 'web',
@@ -108,6 +109,21 @@ export default function OrdersTab({ products, onPendingChange }: OrdersTabProps)
     } finally {
       setBusy(null);
       setCancelArm(null);
+    }
+  };
+
+  const setStage = async (order: OrderRow, stage: OrderStage) => {
+    setBusy(order.id);
+    setError(null);
+    setNotice(null);
+    try {
+      await updateOrder(order.id, { stage });
+      setNotice(`Pedido ${order.code}: ${STAGES.find(s => s.id === stage)?.label}. El cliente ya lo ve al consultar su código.`);
+      await load();
+    } catch (e) {
+      setError(friendlyError(e, 'No se pudo actualizar el estado.'));
+    } finally {
+      setBusy(null);
     }
   };
 
@@ -208,6 +224,27 @@ export default function OrdersTab({ products, onPendingChange }: OrdersTabProps)
                   </li>
                 ))}
               </ul>
+
+              {o.status !== 'cancelado' && (
+                <div>
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-mocha mb-1">Estado para el cliente</p>
+                  <div className="flex flex-wrap gap-1">
+                    {STAGES.map(st => (
+                      <button
+                        key={st.id}
+                        onClick={() => setStage(o, st.id)}
+                        disabled={isBusy}
+                        aria-pressed={(o.stage ?? 'recibido') === st.id}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors disabled:opacity-50 ${
+                          (o.stage ?? 'recibido') === st.id ? 'bg-espresso text-bone border-espresso' : 'bg-white text-espresso border-border hover:border-brand'
+                        }`}
+                      >
+                        {st.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {o.status === 'pendiente' && registered > 0 && (
                 <p className="text-xs text-mocha">{registered} de {o.items.length} productos ya registrados como venta.</p>

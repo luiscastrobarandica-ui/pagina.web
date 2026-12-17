@@ -1,7 +1,17 @@
 import { supabase } from './supabase';
-import type { CartItem, Size } from '../data';
+import { FABRICS, type CartItem, type Fabric, type Size } from '../data';
 
 export type OrderStatus = 'pendiente' | 'confirmado' | 'cancelado';
+
+/** Etapa de producción/entrega que el cliente puede consultar con su código. */
+export type OrderStage = 'recibido' | 'produccion' | 'listo' | 'enviado' | 'entregado';
+export const STAGES: { id: OrderStage; label: string; hint: string }[] = [
+  { id: 'recibido', label: 'Recibido', hint: 'Recibimos tu pedido y estamos confirmando el pago.' },
+  { id: 'produccion', label: 'En producción', hint: 'Estamos estampando tus camisetas.' },
+  { id: 'listo', label: 'Listo', hint: 'Tu pedido está listo para entregar o recoger.' },
+  { id: 'enviado', label: 'Enviado', hint: 'Tu pedido va en camino.' },
+  { id: 'entregado', label: 'Entregado', hint: '¡Tu pedido fue entregado! Gracias por comprar en RomStil.' },
+];
 
 export interface OrderCustomer {
   name: string;
@@ -23,6 +33,7 @@ export interface OrderItem {
   productId: string | null; // null = custom DTF design
   color: string;
   size: Size | '';
+  fabric?: Fabric;
   saleId?: string; // set once the admin registers it as a sale
 }
 
@@ -31,6 +42,7 @@ export interface OrderRow {
   code: string;
   created_at: string;
   status: OrderStatus;
+  stage?: OrderStage;
   customer: OrderCustomer;
   items: OrderItem[];
   subtotal: number;
@@ -70,7 +82,13 @@ export function toOrderItems(items: CartItem[]): OrderItem[] {
     productId: i.productId ?? null,
     color: i.color ?? i.mockup?.base ?? '',
     size: i.size ?? '',
+    fabric: i.fabric,
   }));
+}
+
+/** Tela de un producto del pedido (los pedidos viejos solo la tienen en el detalle). */
+export function itemFabric(it: OrderItem): Fabric {
+  return it.fabric ?? FABRICS.find(f => it.detail.startsWith(f)) ?? 'Polialgodón';
 }
 
 /**
@@ -90,7 +108,24 @@ export async function fetchOrders(): Promise<OrderRow[]> {
   return (data ?? []) as OrderRow[];
 }
 
-export async function updateOrder(id: string, patch: Partial<Pick<OrderRow, 'status' | 'items'>>): Promise<void> {
+export async function updateOrder(id: string, patch: Partial<Pick<OrderRow, 'status' | 'items' | 'stage'>>): Promise<void> {
   const { error } = await supabase.from('orders').update({ ...patch, updated_at: new Date().toISOString() }).eq('id', id);
   if (error) throw error;
+}
+
+export interface OrderStatusResult {
+  code: string;
+  status: OrderStatus;
+  stage: OrderStage;
+  created_at: string;
+  updated_at: string;
+}
+
+/** Consulta pública: solo devuelve el estado, nunca los datos del cliente. */
+export async function lookupOrder(code: string): Promise<OrderStatusResult | null> {
+  if (!supabase) throw new Error('offline');
+  const { data, error } = await supabase.rpc('order_status', { p_code: code.trim() });
+  if (error) throw error;
+  const row = (Array.isArray(data) ? data[0] : data) as OrderStatusResult | undefined;
+  return row ?? null;
 }

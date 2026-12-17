@@ -176,7 +176,7 @@ export default function Cart({ open, onClose, items, currency, subtotal, setQty,
     customer.isCompany ? 'Contacto' : 'Nombre'
   }: ${customer.name.trim()}\nCelular: ${customer.phone.trim()}\n${delivery}${companyBlock}${
     hasCustomArt ? '\n\nTe envío por este chat la imagen de mi diseño DTF personalizado.' : ''
-  }`;
+  }\n\nConsulta el estado de tu pedido: ${location.origin}${location.pathname}#pedido=${code}`;
 
   const methods: { id: PayMethod; label: string; icon: typeof Smartphone }[] = [
     { id: 'nequi', label: 'Nequi', icon: Smartphone },

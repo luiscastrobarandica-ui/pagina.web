@@ -44,6 +44,19 @@ create table if not exists public.sales (
 
 create index if not exists sales_sold_at_idx on public.sales (sold_at desc);
 
+-- ---------- Inventario por tela (Polialgodón / Algodón pesado) ----------
+-- El stock que ya existía queda como Polialgodón.
+alter table public.stock add column if not exists fabric text not null default 'Polialgodón';
+alter table public.sales add column if not exists fabric text not null default '';
+do $$
+begin
+  if exists (select 1 from pg_constraint
+              where conrelid = 'public.stock'::regclass and contype = 'p' and array_length(conkey, 1) = 3) then
+    alter table public.stock drop constraint stock_pkey;
+    alter table public.stock add constraint stock_pkey primary key (product_id, color, size, fabric);
+  end if;
+end $$;
+
 -- ---------- Catálogo completo en la base de datos (lo ven todos los visitantes) ----------
 alter table public.products add column if not exists tag        text;
 alter table public.products add column if not exists image      text not null default '';
@@ -79,6 +92,7 @@ create policy "admin all sales" on public.sales
 -- ---------- Registrar venta (descuenta inventario sin dejarlo negativo) ----------
 -- p_product_id puede ser NULL para camisetas personalizadas (DTF): se usa p_product_name y no toca inventario.
 drop function if exists public.register_sale(text, text, text, integer, integer, text, text, text, timestamptz);
+drop function if exists public.register_sale(text, text, text, integer, integer, text, text, text, timestamptz, text);
 
 create or replace function public.register_sale(
   p_product_id   text,
@@ -90,7 +104,8 @@ create or replace function public.register_sale(
   p_payment      text,
   p_note         text,
   p_sold_at      timestamptz,
-  p_product_name text default null
+  p_product_name text default null,
+  p_fabric       text default 'Polialgodón'
 ) returns public.sales
 language plpgsql
 security invoker
@@ -119,7 +134,7 @@ begin
 
     -- Bloquea la fila de stock para evitar carreras entre dos ventas simultáneas
     select qty into v_avail from public.stock
-     where product_id = p_product_id and color = p_color and size = p_size
+     where product_id = p_product_id and color = p_color and size = p_size and fabric = p_fabric
      for update;
 
     v_take := least(coalesce(v_avail, 0), p_qty);
@@ -127,14 +142,14 @@ begin
     if v_take > 0 then
       update public.stock
          set qty = qty - v_take, updated_at = now()
-       where product_id = p_product_id and color = p_color and size = p_size;
+       where product_id = p_product_id and color = p_color and size = p_size and fabric = p_fabric;
     end if;
   end if;
 
   insert into public.sales (sold_at, channel, product_id, product_name, color, size, qty,
-                            unit_price_cop, payment, note, from_stock)
+                            unit_price_cop, payment, note, from_stock, fabric)
   values (coalesce(p_sold_at, now()), p_channel, p_product_id, v_name, p_color, p_size, p_qty,
-          p_unit_price, p_payment, nullif(trim(p_note), ''), v_take)
+          p_unit_price, p_payment, nullif(trim(p_note), ''), v_take, coalesce(p_fabric, ''))
   returning * into v_sale;
 
   return v_sale;
@@ -166,15 +181,15 @@ begin
   update public.sales set voided = true where id = p_sale_id;
 
   if v_sale.from_stock > 0 and v_sale.product_id is not null then
-    insert into public.stock (product_id, color, size, qty)
-    values (v_sale.product_id, v_sale.color, v_sale.size, v_sale.from_stock)
-    on conflict (product_id, color, size)
+    insert into public.stock (product_id, color, size, fabric, qty)
+    values (v_sale.product_id, v_sale.color, v_sale.size, coalesce(nullif(v_sale.fabric, ''), 'Polialgodón'), v_sale.from_stock)
+    on conflict (product_id, color, size, fabric)
     do update set qty = public.stock.qty + excluded.qty, updated_at = now();
   end if;
 end;
 $$;
 
-grant execute on function public.register_sale(text, text, text, integer, integer, text, text, text, timestamptz, text) to authenticated;
+grant execute on function public.register_sale(text, text, text, integer, integer, text, text, text, timestamptz, text, text) to authenticated;
 grant execute on function public.void_sale(uuid) to authenticated;
 
 
@@ -246,6 +261,48 @@ drop policy if exists "admin all orders" on public.orders;
 create policy "admin all orders" on public.orders
   for all to authenticated using (true) with check (true);
 
+-- ---------- Estado del pedido (el cliente lo consulta con su código) ----------
+alter table public.orders add column if not exists stage text not null default 'recibido';
+alter table public.orders drop constraint if exists orders_stage_ck;
+alter table public.orders add constraint orders_stage_ck
+  check (stage in ('recibido','produccion','listo','enviado','entregado'));
+
+-- Solo devuelve el estado, nunca los datos del cliente.
+create or replace function public.order_status(p_code text)
+returns table (code text, status text, stage text, created_at timestamptz, updated_at timestamptz)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select o.code, o.status, o.stage, o.created_at, o.updated_at
+    from public.orders o
+   where upper(o.code) = upper(trim(p_code))
+   limit 1;
+$$;
+grant execute on function public.order_status(text) to anon, authenticated;
+
+-- ---------- Visitas (un contador por día; no guarda datos de las personas) ----------
+create table if not exists public.visits (
+  day   date primary key,
+  views integer not null default 0
+);
+alter table public.visits enable row level security;
+drop policy if exists "admin read visits" on public.visits;
+create policy "admin read visits" on public.visits for select to authenticated using (true);
+
+create or replace function public.log_visit()
+returns void
+language sql
+security definer
+set search_path = public
+as $$
+  insert into public.visits (day, views)
+  values ((now() at time zone 'America/Bogota')::date, 1)
+  on conflict (day) do update set views = public.visits.views + 1;
+$$;
+grant execute on function public.log_visit() to anon, authenticated;
+
 -- ---------- Permisos de acceso a la API ----------
 -- Los proyectos nuevos de Supabase pueden no exponer las tablas automáticamente.
 -- Estos permisos solo abren la puerta; las políticas RLS de arriba deciden qué puede hacer cada quien.
@@ -253,3 +310,4 @@ grant usage on schema public to anon, authenticated;
 grant select on public.products, public.settings to anon;
 grant insert on public.orders to anon;
 grant select, insert, update, delete on public.products, public.stock, public.sales, public.settings, public.orders to authenticated;
+grant select on public.visits to authenticated;

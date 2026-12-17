@@ -1,11 +1,12 @@
 import { supabase } from './supabase';
 import { toRow } from './catalogApi';
-import type { Product } from '../data';
+import type { Fabric, Product } from '../data';
 
 export interface StockRow {
   product_id: string;
   color: string;
   size: 'S' | 'M' | 'L' | 'XL';
+  fabric: Fabric;
   qty: number;
 }
 
@@ -23,6 +24,7 @@ export interface SaleRow {
   note: string | null;
   from_stock: number;
   voided: boolean;
+  fabric?: string;
 }
 
 export interface ProductRow {
@@ -90,6 +92,9 @@ export function friendlyError(e: unknown, fallback = 'Error de conexión'): stri
   const err = e as { message?: string; code?: string } | null;
   const msg = err?.message ?? '';
   const code = err?.code ?? '';
+  if (/column .*fabric|fabric.* does not exist|p_fabric|stage/i.test(msg) || (code === 'PGRST202' && /register_sale/i.test(msg))) {
+    return 'Falta actualizar la base de datos: ejecuta de nuevo el archivo supabase/schema.sql en el SQL Editor de Supabase.';
+  }
   if (code === '42P01' || code === 'PGRST205' || /does not exist|could not find the table/i.test(msg)) {
     return 'Las tablas no existen en Supabase todavía. Ejecuta el archivo supabase/schema.sql en el SQL Editor de Supabase.';
   }
@@ -108,17 +113,17 @@ export function friendlyError(e: unknown, fallback = 'Error de conexión'): stri
 export async function fetchStock(): Promise<StockRow[]> {
   const { data, error } = await client()
     .from('stock')
-    .select('product_id, color, size, qty');
+    .select('product_id, color, size, fabric, qty');
   if (error) throw error;
   return (data ?? []) as StockRow[];
 }
 
-export async function upsertStock(productId: string, color: string, size: StockRow['size'], qty: number): Promise<void> {
+export async function upsertStock(productId: string, color: string, size: StockRow['size'], fabric: Fabric, qty: number): Promise<void> {
   const { error } = await client()
     .from('stock')
     .upsert(
-      { product_id: productId, color, size, qty: Math.max(0, qty), updated_at: new Date().toISOString() },
-      { onConflict: 'product_id,color,size' }
+      { product_id: productId, color, size, fabric, qty: Math.max(0, qty), updated_at: new Date().toISOString() },
+      { onConflict: 'product_id,color,size,fabric' }
     );
   if (error) throw error;
 }
@@ -155,6 +160,7 @@ export interface RegisterSaleInput {
   productName?: string; // required when productId is null
   color: string;
   size: StockRow['size'];
+  fabric: Fabric;
   qty: number;
   unitPriceCop: number;
   channel: 'tienda' | 'web';
@@ -175,6 +181,7 @@ export async function registerSale(input: RegisterSaleInput): Promise<SaleRow> {
     p_note: input.note?.trim() ? input.note.trim() : null,
     p_sold_at: input.soldAt,
     p_product_name: input.productId ? null : (input.productName?.trim() || 'Diseño personalizado (DTF)'),
+    p_fabric: input.fabric,
   });
   if (error) throw error;
   return data as SaleRow;
@@ -183,4 +190,31 @@ export async function registerSale(input: RegisterSaleInput): Promise<SaleRow> {
 export async function voidSale(saleId: string): Promise<void> {
   const { error } = await client().rpc('void_sale', { p_sale_id: saleId });
   if (error) throw error;
+}
+
+/** Visitas por día (contador anónimo). */
+export async function fetchVisits(days = 90): Promise<{ day: string; views: number }[]> {
+  const since = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
+  const { data, error } = await client().from('visits').select('day, views').gte('day', since).order('day');
+  if (error) throw error;
+  return (data ?? []) as { day: string; views: number }[];
+}
+
+/** Copia completa de los datos de la tienda (para guardar en el computador). */
+export async function fetchBackup(): Promise<Record<string, unknown>> {
+  const c = client();
+  const all = async (table: string) => {
+    const out: unknown[] = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await c.from(table).select('*').range(from, from + 999);
+      if (error) throw error;
+      out.push(...(data ?? []));
+      if (!data || data.length < 1000) break;
+    }
+    return out;
+  };
+  const [products, stock, sales, orders, settings] = await Promise.all(
+    ['products', 'stock', 'sales', 'orders', 'settings'].map(all)
+  );
+  return { app: 'romstil', version: 1, created_at: new Date().toISOString(), products, stock, sales, orders, settings };
 }

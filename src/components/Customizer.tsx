@@ -21,6 +21,7 @@ interface CustomizerProps {
     qty: number;
     color: string;
     size: Size;
+    fabric: Fabric;
     mockup: NonNullable<CartItem['mockup']>;
   }) => void;
 }
@@ -203,6 +204,7 @@ export default function Customizer({ currency, onAdd }: CustomizerProps) {
       qty,
       color: base,
       size,
+      fabric,
       mockup: {
         base,
         view: main,

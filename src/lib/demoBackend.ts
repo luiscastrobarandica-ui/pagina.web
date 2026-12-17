@@ -11,10 +11,11 @@ interface DemoDb {
   sales: Row[];
   orders: Row[];
   settings: Row[];
+  visits: Row[];
 }
 
 const KEY = 'romstil_demo_db_v1';
-const EMPTY: DemoDb = { products: [], stock: [], sales: [], orders: [], settings: [] };
+const EMPTY: DemoDb = { products: [], stock: [], sales: [], orders: [], settings: [], visits: [] };
 let memory: DemoDb | null = null;
 /** false when the browser blocks storage (private mode, embedded previews): data then lives in memory only. */
 let persist = true;
@@ -69,10 +70,11 @@ const uuid = () =>
 
 const PK: Record<keyof DemoDb, string[]> = {
   products: ['id'],
-  stock: ['product_id', 'color', 'size'],
+  stock: ['product_id', 'color', 'size', 'fabric'],
   sales: ['id'],
   orders: ['id'],
   settings: ['id'],
+  visits: ['day'],
 };
 
 function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
@@ -182,7 +184,8 @@ function registerSale(db: DemoDb, p: Row): Response {
     const prod = db.products.find(r => r.id === productId);
     if (!prod) return pgError('Producto no encontrado');
     name = String(prod.name);
-    const st = db.stock.find(r => r.product_id === productId && r.color === p.p_color && r.size === p.p_size);
+    const fabric = (p.p_fabric as string) || 'Polialgodón';
+    const st = db.stock.find(r => r.product_id === productId && r.color === p.p_color && r.size === p.p_size && (r.fabric ?? 'Polialgodón') === fabric);
     if (st) {
       fromStock = Math.min(Number(st.qty), qty);
       st.qty = Number(st.qty) - fromStock;
@@ -201,6 +204,7 @@ function registerSale(db: DemoDb, p: Row): Response {
     payment: p.p_payment,
     note: p.p_note ?? null,
     from_stock: fromStock,
+    fabric: (p.p_fabric as string) ?? '',
     voided: false,
     created_by: DEMO_USER.id,
     created_at: new Date().toISOString(),
@@ -217,9 +221,10 @@ function voidSale(db: DemoDb, p: Row): Response {
   sale.voided = true;
   const n = Number(sale.from_stock);
   if (sale.product_id && n > 0) {
-    const st = db.stock.find(r => r.product_id === sale.product_id && r.color === sale.color && r.size === sale.size);
+    const fabric = (sale.fabric as string) || 'Polialgodón';
+    const st = db.stock.find(r => r.product_id === sale.product_id && r.color === sale.color && r.size === sale.size && (r.fabric ?? 'Polialgodón') === fabric);
     if (st) st.qty = Number(st.qty) + n;
-    else db.stock.push({ product_id: sale.product_id, color: sale.color, size: sale.size, qty: n, updated_at: new Date().toISOString() });
+    else db.stock.push({ product_id: sale.product_id, color: sale.color, size: sale.size, fabric, qty: n, updated_at: new Date().toISOString() });
   }
   const err = save(db);
   return err ? pgError(err) : json(null, 204);
@@ -248,6 +253,19 @@ export const demoFetch: typeof fetch = async (input, init) => {
     const p = ((await bodyOf(req)) ?? {}) as Row;
     if (fn === 'register_sale') return registerSale(db, p);
     if (fn === 'void_sale') return voidSale(db, p);
+    if (fn === 'order_status') {
+      const code = String(p.p_code ?? '').trim().toUpperCase();
+      const o = db.orders.find(r => String(r.code).toUpperCase() === code);
+      return json(o ? [{ code: o.code, status: o.status, stage: o.stage ?? 'recibido', created_at: o.created_at, updated_at: o.updated_at ?? o.created_at }] : []);
+    }
+    if (fn === 'log_visit') {
+      const day = new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10);
+      const v = db.visits.find(r => r.day === day);
+      if (v) v.views = Number(v.views) + 1;
+      else db.visits.push({ day, views: 1 });
+      save(db);
+      return json(null, 204);
+    }
     return pgError(`Función ${fn} no existe`, 'PGRST202', 404);
   }
 

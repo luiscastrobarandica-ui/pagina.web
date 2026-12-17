@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Star, ShoppingBag, Check } from 'lucide-react';
+import { ShoppingBag, Check } from 'lucide-react';
 import type { Currency, Fabric, Product, ShirtColorName, Size } from '../data';
 import { CATEGORIES, SHIRT_COLORS, fabricPrice, formatPrice } from '../data';
 import { useSettings } from '../settings';
@@ -70,15 +70,9 @@ function ProductCard({ product, currency, onAdd }: { product: Product; currency:
       </div>
 
       <div className="p-3 sm:p-5 flex-1 flex flex-col">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <h3 className="font-semibold leading-tight text-sm sm:text-base">{product.name}</h3>
-            <p className="text-[10px] sm:text-xs uppercase tracking-wider text-mocha mt-0.5 truncate">{product.category}</p>
-          </div>
-          <div className="flex items-center gap-1 text-xs text-mocha shrink-0">
-            <Star className="w-3.5 h-3.5 fill-brand text-brand" />
-            {product.rating}
-          </div>
+        <div className="min-w-0">
+          <h3 className="font-semibold leading-tight text-sm sm:text-base">{product.name}</h3>
+          <p className="text-[10px] sm:text-xs uppercase tracking-wider text-mocha mt-0.5 truncate">{product.category}</p>
         </div>
 
         <div className="mt-2 sm:mt-3 flex flex-wrap items-baseline gap-x-2">

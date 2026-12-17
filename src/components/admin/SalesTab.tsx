@@ -86,7 +86,7 @@ export default function SalesTab({ products, configured }: SalesTabProps) {
   }, [configured]);
 
   const stockNow = product
-    ? stock?.find(r => r.product_id === product.id && r.color === color && r.size === size)?.qty ?? 0
+    ? stock?.find(r => r.product_id === product.id && r.color === color && r.size === size && (r.fabric || 'Polialgodón') === fabric)?.qty ?? 0
     : 0;
   const total = qty * Number(unitPrice || 0);
 
@@ -110,7 +110,8 @@ export default function SalesTab({ products, configured }: SalesTabProps) {
         unitPriceCop: Number(unitPrice || 0),
         channel,
         payment,
-        note: [fabric, note.trim()].filter(Boolean).join(' · '),
+        fabric,
+        note,
         // Today → exact current time; a past date → noon Colombia time of that day
         soldAt: date === todayIso() ? new Date().toISOString() : new Date(`${date}T12:00:00-05:00`).toISOString(),
       });
@@ -147,7 +148,7 @@ export default function SalesTab({ products, configured }: SalesTabProps) {
       /* keep visible list */
     }
     const active = all.filter(s => !s.voided);
-    const rows: (string | number)[][] = [['Fecha', 'Hora', 'Canal', 'Diseño', 'Color', 'Talla', 'Cantidad', 'Precio unidad', 'Total', 'Medio de pago', 'Nota']];
+    const rows: (string | number)[][] = [['Fecha', 'Hora', 'Canal', 'Diseño', 'Tela', 'Color', 'Talla', 'Cantidad', 'Precio unidad', 'Total', 'Medio de pago', 'Nota']];
     for (const s of active) {
       const d = new Date(s.sold_at);
       rows.push([
@@ -155,6 +156,7 @@ export default function SalesTab({ products, configured }: SalesTabProps) {
         d.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Bogota' }),
         s.channel === 'tienda' ? 'Tienda física' : 'Web / WhatsApp',
         s.product_name,
+        s.fabric ?? '',
         s.color,
         s.size,
         s.qty,
@@ -325,7 +327,7 @@ export default function SalesTab({ products, configured }: SalesTabProps) {
           <p className="text-xs rounded-xl px-3 py-2 bg-linen border border-peach text-espresso flex items-start gap-1.5">
             <AlertTriangle className="w-3.5 h-3.5 text-brand shrink-0 mt-0.5" />
             {stockNow === 0
-              ? `No hay ${color} talla ${size} en inventario. La venta se registra igual (pedido por estampar) y no se descuenta stock.`
+              ? `No hay ${color} talla ${size} (${fabric.toLowerCase()}) en inventario. La venta se registra igual (pedido por estampar) y no se descuenta stock.`
               : `Solo hay ${stockNow} en inventario: se descontarán ${stockNow} y ${qty - stockNow} quedan por estampar.`}
           </p>
         ) : (
@@ -381,7 +383,7 @@ export default function SalesTab({ products, configured }: SalesTabProps) {
           <div key={s.id} className="rounded-xl border border-border bg-white p-3 flex items-start gap-3">
             <div className="flex-1 min-w-0">
               <p className="text-sm font-semibold truncate">
-                {s.qty} × {s.product_name} · {s.color} · talla {s.size}
+                {s.qty} × {s.product_name}{s.fabric ? ` · ${s.fabric}` : ''} · {s.color} · talla {s.size}
               </p>
               <p className="text-xs text-mocha mt-0.5">
                 {s.channel === 'tienda' ? 'Tienda física' : 'Web / WhatsApp'} · {s.payment} · {fmtDateTime(s.sold_at)}

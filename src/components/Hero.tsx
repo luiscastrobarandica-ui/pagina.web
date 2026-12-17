@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, Sparkles, Layers, Ruler, Infinity as InfinityIcon, Star, Tag, ShoppingBag, Check } from 'lucide-react';
+import { ArrowRight, Sparkles, Layers, Ruler, Infinity as InfinityIcon, Tag, ShoppingBag, Check } from 'lucide-react';
 import type { Currency, Fabric, Product, ShirtColorName, Size } from '../data';
 import { SHIRT_COLORS, fabricPrice, formatPrice } from '../data';
 import FabricPicker from './FabricPicker';
@@ -122,10 +122,7 @@ export default function Hero({ featured, currency, onAdd }: HeroProps) {
               <div className="flex items-end justify-between gap-4">
                 <div className="min-w-0">
                   <p className="text-bone font-display text-2xl font-bold truncate">{featured.name}</p>
-                  <div className="flex items-center gap-1.5 text-peach text-sm mt-1">
-                    <Star className="w-4 h-4 fill-peach" />
-                    {featured.rating} · {featured.reviews} reseñas
-                  </div>
+                  <p className="text-peach text-sm mt-1 truncate">{featured.category}</p>
                 </div>
                 <div className="text-right shrink-0">
                   <p className="text-bone font-display text-2xl font-bold">{formatPrice(finalPrice, currency)}</p>

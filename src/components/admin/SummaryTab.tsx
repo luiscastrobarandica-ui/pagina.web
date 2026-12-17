@@ -1,9 +1,23 @@
 import { useEffect, useMemo, useState } from 'react';
-import { BarChart3, AlertTriangle, Coins, Shirt, Receipt, Store, ShoppingCart } from 'lucide-react';
+import { BarChart3, AlertTriangle, Coins, Shirt, Receipt, Store, ShoppingCart, Eye, Download, Loader2, ShieldCheck } from 'lucide-react';
 import type { Product } from '../../data';
-import { fetchAllSales, friendlyError } from '../../lib/adminApi';
+import { fetchAllSales, fetchBackup, fetchVisits, friendlyError } from '../../lib/adminApi';
 import type { SaleRow } from '../../lib/adminApi';
-import { formatCop } from '../../lib/format';
+import { formatCop, todayIso } from '../../lib/format';
+
+const BACKUP_KEY = 'romstil_last_backup';
+function lastBackup(): string | null {
+  try {
+    return localStorage.getItem(BACKUP_KEY);
+  } catch {
+    return null;
+  }
+}
+/** Días desde la última copia (null = nunca). */
+function daysSinceBackup(): number | null {
+  const b = lastBackup();
+  return b ? Math.floor((Date.now() - Date.parse(b)) / 86400000) : null;
+}
 
 type Period = 'hoy' | 'semana' | 'mes' | 'todo';
 
@@ -56,13 +70,55 @@ export default function SummaryTab({ configured }: SummaryTabProps) {
   const [period, setPeriod] = useState<Period>('mes');
   const [sales, setSales] = useState<SaleRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [visits, setVisits] = useState<{ day: string; views: number }[] | null>(null);
+  const [backingUp, setBackingUp] = useState(false);
+  const [backupMsg, setBackupMsg] = useState<string | null>(null);
+  const [backupAge, setBackupAge] = useState(daysSinceBackup);
 
   useEffect(() => {
     if (!configured) return;
     fetchAllSales()
       .then(setSales)
       .catch(e => setError(friendlyError(e)));
+    fetchVisits()
+      .then(setVisits)
+      .catch(() => setVisits([])); // la base aún no tiene la tabla de visitas
   }, [configured]);
+
+  const visitsInPeriod = useMemo(() => {
+    if (!visits) return null;
+    const start = periodStart(period);
+    const day = start ? new Date(Date.parse(start) + 5 * 3600000).toISOString().slice(0, 10) : '';
+    return visits.filter(v => v.day >= day).reduce((a, v) => a + v.views, 0);
+  }, [visits, period]);
+
+  const downloadBackup = async () => {
+    setBackingUp(true);
+    setBackupMsg(null);
+    try {
+      const data = await fetchBackup();
+      const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `romstil-copia-${todayIso()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      try {
+        localStorage.setItem(BACKUP_KEY, new Date().toISOString());
+      } catch {
+        /* sin almacenamiento: no recordamos la fecha */
+      }
+      setBackupAge(0);
+      setBackupMsg('Copia descargada. Guárdala en tu computador o en Google Drive.');
+    } catch (e) {
+      setBackupMsg(friendlyError(e, 'No se pudo crear la copia.'));
+    } finally {
+      setBackingUp(false);
+    }
+  };
 
   const filtered = useMemo(() => {
     if (!sales) return [];
@@ -161,6 +217,18 @@ export default function SummaryTab({ configured }: SummaryTabProps) {
         </div>
       </div>
 
+      {visitsInPeriod != null && (
+        <div className="rounded-2xl border border-border bg-white p-4 flex items-center justify-between gap-3">
+          <p className="text-xs font-semibold text-mocha flex items-center gap-1.5"><Eye className="w-3.5 h-3.5" /> Visitas a la web</p>
+          <p className="text-right">
+            <span className="font-display text-xl font-bold">{visitsInPeriod.toLocaleString('es-CO')}</span>
+            {visitsInPeriod > 0 && totals.count > 0 && (
+              <span className="block text-[11px] text-mocha">1 venta por cada {Math.max(1, Math.round(visitsInPeriod / totals.count))} visitas</span>
+            )}
+          </p>
+        </div>
+      )}
+
       <div className="grid grid-cols-2 gap-3">
         <div className="rounded-2xl border border-border bg-white p-4">
           <p className="text-xs font-semibold text-mocha flex items-center gap-1.5"><Store className="w-3.5 h-3.5" /> Tienda física</p>
@@ -203,6 +271,28 @@ export default function SummaryTab({ configured }: SummaryTabProps) {
         {bySize.map(([size, units]) => (
           <BarRow key={size} label={`Talla ${size}`} value={units} max={bySize[0][1]} suffix={`${units} und`} />
         ))}
+      </div>
+
+      <div className={`rounded-2xl border p-4 space-y-2 ${backupAge == null || backupAge >= 7 ? 'border-peach bg-linen' : 'border-border bg-white'}`}>
+        <p className="text-xs font-semibold uppercase tracking-wider text-mocha flex items-center gap-1.5">
+          <ShieldCheck className="w-3.5 h-3.5" /> Copia de seguridad
+        </p>
+        <p className="text-xs text-mocha">
+          {backupAge == null
+            ? 'Aún no has descargado ninguna copia desde este dispositivo. El plan gratis de Supabase no guarda copias: descarga una cada semana.'
+            : backupAge === 0
+              ? 'Última copia: hoy.'
+              : `Última copia: hace ${backupAge} día${backupAge === 1 ? '' : 's'}.${backupAge >= 7 ? ' Te recomendamos descargar una nueva.' : ''}`}
+        </p>
+        <button
+          onClick={downloadBackup}
+          disabled={backingUp}
+          className="w-full min-h-[44px] flex items-center justify-center gap-2 bg-espresso text-bone rounded-xl text-sm font-bold hover:bg-brand transition-colors disabled:opacity-50"
+        >
+          {backingUp ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+          Descargar copia completa (catálogo, inventario, ventas, pedidos y ajustes)
+        </button>
+        {backupMsg && <p className="text-xs text-espresso">{backupMsg}</p>}
       </div>
     </div>
   );

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Boxes, Download, AlertTriangle, Loader2, Minus, Plus } from 'lucide-react';
-import type { Product } from '../../data';
-import { ALL_SIZES, SHIRT_COLORS } from '../../data';
+import type { Fabric, Product } from '../../data';
+import { ALL_SIZES, FABRICS, SHIRT_COLORS } from '../../data';
+import FabricPicker from '../FabricPicker';
 import { fetchStock, upsertStock, ensureCatalogSynced, friendlyError } from '../../lib/adminApi';
 import type { StockRow } from '../../lib/adminApi';
 import { downloadCsv, todayIso } from '../../lib/format';
@@ -13,14 +14,15 @@ interface InventoryTabProps {
   configured: boolean;
 }
 
-type Matrix = Record<string, Record<string, number>>; // productId -> `${color}|${size}` -> qty
+type Matrix = Record<string, Record<string, number>>; // productId -> `${color}|${size}|${fabric}` -> qty
 
-const key = (color: string, size: string) => `${color}|${size}`;
+const key = (color: string, size: string, fabric: string) => `${color}|${size}|${fabric}`;
 
 export default function InventoryTab({ products, configured }: InventoryTabProps) {
   const [stockRows, setStockRows] = useState<StockRow[] | null>(null);
   const [matrix, setMatrix] = useState<Matrix>({});
   const [selected, setSelected] = useState<string>('');
+  const [fabric, setFabric] = useState<Fabric>('Polialgodón');
   const [error, setError] = useState<string | null>(null);
   const [savingCell, setSavingCell] = useState<string | null>(null);
 
@@ -34,7 +36,7 @@ export default function InventoryTab({ products, configured }: InventoryTabProps
       const m: Matrix = {};
       for (const r of rows) {
         m[r.product_id] = m[r.product_id] ?? {};
-        m[r.product_id][key(r.color, r.size)] = r.qty;
+        m[r.product_id][key(r.color, r.size, r.fabric || 'Polialgodón')] = r.qty;
       }
       setMatrix(m);
       setSelected(prev => prev || products[0]?.id || '');
@@ -59,14 +61,16 @@ export default function InventoryTab({ products, configured }: InventoryTabProps
   }, [matrix, products]);
 
   const lowItems = useMemo(() => {
-    const items: { product: Product; color: string; size: string; qty: number }[] = [];
+    const items: { product: Product; color: string; size: string; fabric: Fabric; qty: number }[] = [];
     for (const p of products) {
       const m = matrix[p.id];
       if (!m) continue;
-      for (const color of COLOR_NAMES) {
-        for (const size of ALL_SIZES) {
-          const q = m[key(color, size)] ?? 0;
-          if (q >= 1 && q <= 2) items.push({ product: p, color, size, qty: q });
+      for (const f of FABRICS) {
+        for (const color of COLOR_NAMES) {
+          for (const size of ALL_SIZES) {
+            const q = m[key(color, size, f)] ?? 0;
+            if (q >= 1 && q <= 2) items.push({ product: p, color, size, fabric: f, qty: q });
+          }
         }
       }
     }
@@ -75,14 +79,14 @@ export default function InventoryTab({ products, configured }: InventoryTabProps
 
   const setCell = async (product: Product, color: string, size: string, value: number) => {
     const qty = Math.max(0, value);
-    const k = key(color, size);
+    const k = key(color, size, fabric);
     setMatrix(prev => ({
       ...prev,
       [product.id]: { ...prev[product.id], [k]: qty },
     }));
     setSavingCell(k);
     try {
-      await upsertStock(product.id, color, size as StockRow['size'], qty);
+      await upsertStock(product.id, color, size as StockRow['size'], fabric, qty);
       setError(null);
     } catch (e) {
       setError(friendlyError(e, 'No se pudo guardar el stock.'));
@@ -93,11 +97,13 @@ export default function InventoryTab({ products, configured }: InventoryTabProps
   };
 
   const downloadCsvFile = () => {
-    const rows: (string | number)[][] = [['Diseño', 'Color', 'S', 'M', 'L', 'XL', 'Total']];
+    const rows: (string | number)[][] = [['Diseño', 'Tela', 'Color', 'S', 'M', 'L', 'XL', 'Total']];
     for (const p of products) {
-      for (const color of COLOR_NAMES) {
-        const counts = ALL_SIZES.map(s => matrix[p.id]?.[key(color, s)] ?? 0);
-        rows.push([p.name, color, ...counts, counts.reduce((a, b) => a + b, 0)]);
+      for (const f of FABRICS) {
+        for (const color of COLOR_NAMES) {
+          const counts = ALL_SIZES.map(s => matrix[p.id]?.[key(color, s, f)] ?? 0);
+          rows.push([p.name, f, color, ...counts, counts.reduce((a, b) => a + b, 0)]);
+        }
       }
     }
     downloadCsv(`romstil-inventario-${todayIso()}.csv`, rows);
@@ -140,8 +146,8 @@ export default function InventoryTab({ products, configured }: InventoryTabProps
           <p className="text-xs font-bold uppercase tracking-wider text-brand mb-2">Reponer pronto</p>
           <ul className="text-sm space-y-1">
             {lowItems.slice(0, 6).map(i => (
-              <li key={`${i.product.id}-${i.color}-${i.size}`}>
-                {i.product.name} · {i.color} · {i.size}: <strong>quedan {i.qty}</strong>
+              <li key={`${i.product.id}-${i.color}-${i.size}-${i.fabric}`}>
+                {i.product.name} · {i.fabric} · {i.color} · {i.size}: <strong>quedan {i.qty}</strong>
               </li>
             ))}
             {lowItems.length > 6 && <li className="text-mocha">y {lowItems.length - 6} más…</li>}
@@ -170,6 +176,11 @@ export default function InventoryTab({ products, configured }: InventoryTabProps
         </div>
       </div>
 
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-wider text-mocha mb-2">Tela</p>
+        <FabricPicker value={fabric} onChange={setFabric} />
+      </div>
+
       {current && (
         <div className="overflow-x-auto rounded-2xl border border-border bg-white">
           <table className="w-full text-sm">
@@ -191,7 +202,7 @@ export default function InventoryTab({ products, configured }: InventoryTabProps
                     </span>
                   </td>
                   {ALL_SIZES.map(size => {
-                    const k = key(color, size);
+                    const k = key(color, size, fabric);
                     const q = matrix[current.id]?.[k] ?? 0;
                     return (
                       <td key={size} className="px-2 py-2">
@@ -201,7 +212,7 @@ export default function InventoryTab({ products, configured }: InventoryTabProps
                           <button
                             onClick={() => setCell(current, color, size, q - 1)}
                             disabled={q === 0}
-                            aria-label={`Restar una: ${current.name}, ${color}, talla ${size}`}
+                            aria-label={`Restar una: ${current.name}, ${fabric}, ${color}, talla ${size}`}
                             className="w-7 h-7 grid place-items-center rounded text-mocha hover:text-brand disabled:opacity-30"
                           >
                             <Minus className="w-3.5 h-3.5" />
@@ -209,7 +220,7 @@ export default function InventoryTab({ products, configured }: InventoryTabProps
                           <span className="w-6 text-center font-bold">{q}</span>
                           <button
                             onClick={() => setCell(current, color, size, q + 1)}
-                            aria-label={`Sumar una: ${current.name}, ${color}, talla ${size}`}
+                            aria-label={`Sumar una: ${current.name}, ${fabric}, ${color}, talla ${size}`}
                             className="w-7 h-7 grid place-items-center rounded text-mocha hover:text-brand"
                           >
                             <Plus className="w-3.5 h-3.5" />
