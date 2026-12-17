@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Star, Loader2, Check, EyeOff, Trash2, RotateCcw, MessageSquareReply } from 'lucide-react';
-import { fetchAllReviews, updateReview, deleteReview, type Review } from '../../lib/reviewsApi';
+import { fetchAllReviews, updateReview, deleteReview, deleteReviewPhoto, type Review } from '../../lib/reviewsApi';
 import { friendlyError } from '../../lib/adminApi';
 
 type Filter = 'pendientes' | 'publicadas';
@@ -19,6 +19,7 @@ export default function ReviewsTab({ onPendingChange }: { onPendingChange?: (n: 
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [replyFor, setReplyFor] = useState<string | null>(null);
   const [replyText, setReplyText] = useState('');
+  const [confirmPhoto, setConfirmPhoto] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -114,6 +115,33 @@ export default function ReviewsTab({ onPendingChange }: { onPendingChange?: (n: 
               </span>
             </div>
             <p className="text-sm text-espresso whitespace-pre-line break-words">{r.comment}</p>
+            {r.photos.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {r.photos.map((url, i) => (
+                  <div key={url} className="w-24 space-y-1">
+                    <a href={url} target="_blank" rel="noopener noreferrer" className="block w-24 h-24 rounded-xl overflow-hidden border border-border">
+                      <img src={url} alt={`Foto ${i + 1} de ${r.name}`} className="w-full h-full object-cover" />
+                    </a>
+                    {confirmPhoto === url ? (
+                      <button
+                        disabled={busy === r.id}
+                        onClick={() => act(r.id, () => deleteReviewPhoto(r, url)).then(() => setConfirmPhoto(null))}
+                        className="w-full min-h-[32px] rounded-lg bg-red-600 text-white text-[11px] font-bold disabled:opacity-50"
+                      >
+                        ¿Borrar? Sí
+                      </button>
+                    ) : (
+                      <button
+                        onClick={() => setConfirmPhoto(url)}
+                        className="w-full min-h-[32px] rounded-lg border border-border text-[11px] font-semibold text-red-600 flex items-center justify-center gap-1"
+                      >
+                        <Trash2 className="w-3 h-3" /> Borrar foto
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
             {r.reply && replyFor !== r.id && (
               <p className="text-xs bg-linen rounded-xl p-2.5 break-words">
                 <strong>Tu respuesta:</strong> {r.reply}
@@ -181,7 +209,7 @@ export default function ReviewsTab({ onPendingChange }: { onPendingChange?: (n: 
               {confirmDelete === r.id ? (
                 <>
                   <button
-                    onClick={() => act(r.id, () => deleteReview(r.id)).then(() => setConfirmDelete(null))}
+                    onClick={() => act(r.id, () => deleteReview(r)).then(() => setConfirmDelete(null))}
                     className="min-h-[40px] px-3 rounded-lg bg-red-600 text-white text-sm font-bold"
                   >
                     Sí, eliminar

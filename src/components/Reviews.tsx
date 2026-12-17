@@ -1,7 +1,7 @@
-import { useState } from 'react';
-import { Star, MessageSquareHeart, Loader2, CheckCircle2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Star, MessageSquareHeart, Loader2, CheckCircle2, Camera, X } from 'lucide-react';
 import type { Product } from '../data';
-import { submitReview, type Review } from '../lib/reviewsApi';
+import { submitReview, uploadReviewPhoto, MAX_REVIEW_PHOTOS, type Review } from '../lib/reviewsApi';
 
 interface ReviewsProps {
   reviews: Review[];
@@ -37,6 +37,29 @@ export default function Reviews({ reviews, products }: ReviewsProps) {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+  const [photos, setPhotos] = useState<{ file: File; preview: string }[]>([]);
+  const [zoom, setZoom] = useState<string | null>(null);
+
+  // Libera las vistas previas que queden al salir de la página
+  const photosRef = useRef(photos);
+  photosRef.current = photos;
+  useEffect(() => () => photosRef.current.forEach(p => URL.revokeObjectURL(p.preview)), []);
+
+  useEffect(() => {
+    if (!zoom) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setZoom(null);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [zoom]);
+
+  const addPhotos = (files: FileList | null) => {
+    if (!files) return;
+    const imgs = Array.from(files).filter(f => f.type.startsWith('image/'));
+    if (imgs.length < files.length) setError('Solo puedes adjuntar fotos (JPG, PNG o WEBP).');
+    const room = MAX_REVIEW_PHOTOS - photos.length;
+    if (imgs.length > room) setError(`Puedes adjuntar máximo ${MAX_REVIEW_PHOTOS} fotos.`);
+    setPhotos(prev => [...prev, ...imgs.slice(0, room).map(file => ({ file, preview: URL.createObjectURL(file) }))]);
+  };
 
   const count = reviews.length;
   const avg = count ? reviews.reduce((s, r) => s + r.rating, 0) / count : 0;
@@ -58,7 +81,15 @@ export default function Reviews({ reviews, products }: ReviewsProps) {
     setError(null);
     try {
       const product = products.find(p => p.id === productId);
+      let urls: string[] = [];
+      try {
+        urls = await Promise.all(photos.map(p => uploadReviewPhoto(p.file)));
+      } catch {
+        setError('No pudimos subir tus fotos. Prueba con otras fotos (JPG o PNG) o envía la reseña sin fotos.');
+        return;
+      }
       await submitReview({
+        photos: urls,
         name: name.trim().slice(0, 60),
         city: city.trim().slice(0, 60),
         rating,
@@ -77,6 +108,8 @@ export default function Reviews({ reviews, products }: ReviewsProps) {
       setRating(0);
       setProductId('');
       setComment('');
+      photos.forEach(p => URL.revokeObjectURL(p.preview));
+      setPhotos([]);
     } catch {
       setError('No pudimos enviar tu reseña. Intenta de nuevo en un momento.');
     } finally {
@@ -182,6 +215,45 @@ export default function Reviews({ reviews, products }: ReviewsProps) {
                 />
                 <span className="block text-right text-xs font-normal text-mocha">{comment.length}/600</span>
               </label>
+              <div>
+                <p className="text-sm font-semibold text-espresso mb-1.5">
+                  Fotos de tu camiseta <span className="font-normal text-mocha">(opcional, hasta {MAX_REVIEW_PHOTOS})</span>
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {photos.map((p, i) => (
+                    <div key={p.preview} className="relative w-20 h-20 rounded-xl overflow-hidden border border-border">
+                      <img src={p.preview} alt={`Foto ${i + 1}`} className="w-full h-full object-cover" />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          URL.revokeObjectURL(p.preview);
+                          setPhotos(prev => prev.filter(x => x !== p));
+                        }}
+                        aria-label={`Quitar foto ${i + 1}`}
+                        className="absolute top-1 right-1 w-6 h-6 rounded-full bg-espresso/80 text-white grid place-items-center"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                  {photos.length < MAX_REVIEW_PHOTOS && (
+                    <label className="w-20 h-20 rounded-xl border-2 border-dashed border-border bg-bone text-mocha hover:border-brand hover:text-brand cursor-pointer flex flex-col items-center justify-center gap-1 text-[11px] font-semibold">
+                      <Camera className="w-5 h-5" />
+                      Agregar
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        multiple
+                        className="sr-only"
+                        onChange={e => {
+                          addPhotos(e.target.files);
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
+                  )}
+                </div>
+              </div>
               {error && <p className="text-sm font-semibold text-red-600">{error}</p>}
               <div className="flex flex-wrap gap-3 items-center">
                 <button
@@ -189,7 +261,7 @@ export default function Reviews({ reviews, products }: ReviewsProps) {
                   disabled={sending}
                   className="min-h-[46px] px-6 rounded-full bg-brand text-white font-bold hover:bg-espresso transition-colors disabled:opacity-50 flex items-center gap-2"
                 >
-                  {sending && <Loader2 className="w-4 h-4 animate-spin" />} Enviar reseña
+                  {sending && <Loader2 className="w-4 h-4 animate-spin" />} {sending && photos.length ? 'Subiendo fotos…' : 'Enviar reseña'}
                 </button>
                 <button type="button" onClick={() => setOpen(false)} className="text-sm text-mocha hover:text-espresso">
                   Cancelar
@@ -208,6 +280,15 @@ export default function Reviews({ reviews, products }: ReviewsProps) {
               <article key={r.id} className="rounded-2xl border border-border bg-white p-5 flex flex-col gap-2">
                 <Stars value={r.rating} />
                 <p className="text-sm text-espresso leading-relaxed whitespace-pre-line break-words">“{r.comment}”</p>
+                {r.photos.length > 0 && (
+                  <div className="flex gap-2">
+                    {r.photos.map((url, i) => (
+                      <button key={url} onClick={() => setZoom(url)} className="w-20 h-20 rounded-xl overflow-hidden border border-border" aria-label={`Ver foto ${i + 1} de ${r.name}`}>
+                        <img src={url} alt={`Foto de ${r.name}`} loading="lazy" className="w-full h-full object-cover" />
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <p className="text-xs text-mocha mt-auto pt-1">
                   <strong className="text-espresso">{r.name}</strong>
                   {r.city && ` · ${r.city}`}
@@ -229,6 +310,14 @@ export default function Reviews({ reviews, products }: ReviewsProps) {
             </button>
           )}
         </>
+      )}
+      {zoom && (
+        <div className="fixed inset-0 z-[80] bg-black/85 grid place-items-center p-4" onClick={() => setZoom(null)} role="dialog" aria-label="Foto de la reseña">
+          <img src={zoom} alt="Foto de la reseña" className="max-w-full max-h-[85vh] rounded-2xl object-contain" />
+          <button onClick={() => setZoom(null)} aria-label="Cerrar foto" className="absolute top-4 right-4 w-11 h-11 rounded-full bg-white text-espresso grid place-items-center">
+            <X className="w-5 h-5" />
+          </button>
+        </div>
       )}
     </section>
   );

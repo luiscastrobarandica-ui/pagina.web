@@ -346,6 +346,38 @@ create policy "admin all reviews" on public.reviews
 grant select, insert on public.reviews to anon;
 grant select, insert, update, delete on public.reviews to authenticated;
 
+-- ---------- Fotos en las reseñas ----------
+alter table public.reviews add column if not exists photos text[] not null default '{}';
+alter table public.reviews drop constraint if exists reviews_photos_ck;
+alter table public.reviews add constraint reviews_photos_ck check (cardinality(photos) <= 3);
+
+-- Los clientes solo pueden adjuntar fotos subidas a la carpeta de reseñas de esta tienda.
+drop policy if exists "public create reviews" on public.reviews;
+create policy "public create reviews" on public.reviews
+  for insert to anon, authenticated with check (
+    approved = false and reply = ''
+    and (cardinality(photos) = 0
+         or array_to_string(photos, ' ') ~ '^(https://[a-z0-9.-]+/storage/v1/object/public/review-photos/resenas/[A-Za-z0-9._-]+( |$))+$')
+  );
+
+-- Bucket público para las fotos de las reseñas: máx. 3 MB por foto y solo imágenes.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('review-photos', 'review-photos', true, 3145728, array['image/jpeg','image/png','image/webp'])
+on conflict (id) do update
+  set public = true, file_size_limit = 3145728, allowed_mime_types = array['image/jpeg','image/png','image/webp'];
+
+drop policy if exists "public upload review photos" on storage.objects;
+create policy "public upload review photos" on storage.objects
+  for insert to anon, authenticated with check (bucket_id = 'review-photos' and name like 'resenas/%');
+
+drop policy if exists "public read review photos" on storage.objects;
+create policy "public read review photos" on storage.objects
+  for select to anon, authenticated using (bucket_id = 'review-photos');
+
+drop policy if exists "admin delete review photos" on storage.objects;
+create policy "admin delete review photos" on storage.objects
+  for delete to authenticated using (bucket_id = 'review-photos');
+
 -- ---------- Horario de atención ----------
 -- Cambia el horario de ejemplo por el real (solo si aún tiene el de ejemplo; no toca uno que hayas editado).
 update public.settings
