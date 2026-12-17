@@ -245,3 +245,11 @@ create policy "public create orders" on public.orders
 drop policy if exists "admin all orders" on public.orders;
 create policy "admin all orders" on public.orders
   for all to authenticated using (true) with check (true);
+
+-- ---------- Permisos de acceso a la API ----------
+-- Los proyectos nuevos de Supabase pueden no exponer las tablas automáticamente.
+-- Estos permisos solo abren la puerta; las políticas RLS de arriba deciden qué puede hacer cada quien.
+grant usage on schema public to anon, authenticated;
+grant select on public.products, public.settings to anon;
+grant insert on public.orders to anon;
+grant select, insert, update, delete on public.products, public.stock, public.sales, public.settings, public.orders to authenticated;

@@ -444,7 +444,7 @@ function AdminPanel({ catalog, onSignOut }: AdminPanelProps) {
             onChange={e => setDraft(d => ({ ...d, image: e.target.value }))}
             placeholder="URL de imagen"
             readOnly={draft.image.startsWith('data:')}
-            className="flex-1 rounded-xl border border-border bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand/40"
+            className="flex-1 min-w-0 rounded-xl border border-border bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand/40"
           />
           <input ref={fileRef} type="file" accept="image/*" onChange={onFile} className="hidden" id="admin-upload" />
           <label
@@ -508,7 +508,7 @@ function AdminPanel({ catalog, onSignOut }: AdminPanelProps) {
               onChange={e => setDraft(d => ({ ...d, promoPrice: e.target.value.replace(/\D/g, '') }))}
               placeholder="Precio rebajado COP"
               inputMode="numeric"
-              className="flex-1 rounded-xl border border-border bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand/40"
+              className="flex-1 min-w-0 rounded-xl border border-border bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand/40"
             />
           )}
         </div>

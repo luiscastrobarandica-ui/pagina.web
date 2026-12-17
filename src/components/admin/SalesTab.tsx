@@ -262,7 +262,7 @@ export default function SalesTab({ products, configured }: SalesTabProps) {
             min={1}
             value={qty}
             onChange={e => setQty(Math.max(1, Number(e.target.value) || 1))}
-            className="flex-1 min-h-[44px] rounded-xl border border-border bg-white px-3 text-base focus:outline-none focus:ring-2 focus:ring-brand/40"
+            className="flex-1 min-w-0 w-16 min-h-[44px] rounded-xl border border-border bg-white px-3 text-base focus:outline-none focus:ring-2 focus:ring-brand/40"
             aria-label="Cantidad"
           />
         </div>
