@@ -2,7 +2,7 @@ import { getSettings } from './settings';
 
 export type ShirtColorName = 'Blanco' | 'Beige Arena' | 'Naranja' | 'Negro' | 'Café Tostado' | 'Verde Oliva';
 export type Size = 'S' | 'M' | 'L' | 'XL';
-export type CategoryName = 'Urbano' | 'Minimalista' | 'Anime / Geek' | 'Retro' | 'Personalizables';
+export type CategoryName = 'Plato 400 Años' | 'Urbano' | 'Minimalista' | 'Anime / Geek' | 'Retro' | 'Personalizables';
 export type Currency = 'COP' | 'USD';
 
 export interface ShirtColor {
@@ -81,7 +81,7 @@ export const SHIRT_COLORS: Record<ShirtColorName, ShirtColor> = {
 
 export const ALL_SIZES: Size[] = ['S', 'M', 'L', 'XL'];
 
-export const CATEGORIES = ['Todos', 'Urbano', 'Minimalista', 'Anime / Geek', 'Retro', 'Personalizables'] as const;
+export const CATEGORIES = ['Todos', 'Plato 400 Años', 'Urbano', 'Minimalista', 'Anime / Geek', 'Retro', 'Personalizables'] as const;
 
 // Print zones as fractions of the shirt SVG viewBox (400 x 440).
 // The design is rendered inside the SVG itself, centered on each zone.

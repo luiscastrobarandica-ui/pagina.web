@@ -121,7 +121,7 @@ export default function Hero({ featured, currency, onAdd }: HeroProps) {
             <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-espresso/95 via-espresso/70 to-transparent p-5 pt-16 space-y-3">
               <div className="flex items-end justify-between gap-4">
                 <div className="min-w-0">
-                  <p className="text-bone font-display text-2xl font-bold truncate">{featured.name}</p>
+                  <p className="text-bone font-display text-xl sm:text-2xl font-bold leading-tight line-clamp-2">{featured.name}</p>
                   <p className="text-peach text-sm mt-1 truncate">{featured.category}</p>
                 </div>
                 <div className="text-right shrink-0">
