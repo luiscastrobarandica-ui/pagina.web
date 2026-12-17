@@ -373,7 +373,7 @@ function AdminPanel({ catalog, onSignOut }: AdminPanelProps) {
             role="tab"
             aria-selected={tab === id}
             onClick={() => setTab(id)}
-            className={`relative flex flex-col items-center gap-1 min-h-[52px] rounded-xl text-[11px] font-bold border transition-colors ${
+            className={`relative flex flex-col items-center justify-center gap-1 min-h-[56px] px-1 py-2 rounded-xl text-[11px] font-bold border transition-colors ${
               tab === id ? 'bg-espresso text-bone border-espresso' : 'bg-white text-espresso border-border hover:border-brand'
             }`}
           >
