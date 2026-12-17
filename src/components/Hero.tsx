@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, Sparkles, Layers, Ruler, Infinity as InfinityIcon, Star, Tag, ShoppingBag, Check } from 'lucide-react';
-import type { Currency, Product, ShirtColorName, Size } from '../data';
-import { SHIRT_COLORS, formatPrice } from '../data';
+import type { Currency, Fabric, Product, ShirtColorName, Size } from '../data';
+import { SHIRT_COLORS, fabricPrice, formatPrice } from '../data';
+import FabricPicker from './FabricPicker';
 import { promoEndsAt, promoLive, useSettings } from '../settings';
 import { countdown, promoHref, useNow } from './PromoBar';
 
 interface HeroProps {
   featured: Product;
   currency: Currency;
-  onAdd: (product: Product, color: ShirtColorName, size: Size) => void;
+  onAdd: (product: Product, color: ShirtColorName, size: Size, fabric: Fabric) => void;
 }
 
 export default function Hero({ featured, currency, onAdd }: HeroProps) {
@@ -20,6 +21,7 @@ export default function Hero({ featured, currency, onAdd }: HeroProps) {
 
   const [color, setColor] = useState<ShirtColorName>(featured.colors[0]);
   const [size, setSize] = useState<Size>(featured.sizes.includes('M') ? 'M' : featured.sizes[0]);
+  const [fabric, setFabric] = useState<Fabric>('Algodón pesado');
   const [added, setAdded] = useState(false);
 
   // When the owner changes the featured shirt, reset the quick picks
@@ -29,18 +31,19 @@ export default function Hero({ featured, currency, onAdd }: HeroProps) {
   }, [featured.id, featured.colors, featured.sizes]);
 
   const hasPromo = featured.promoPrice != null && featured.promoPrice < featured.price;
-  const finalPrice = hasPromo ? featured.promoPrice! : featured.price;
+  const finalPrice = fabricPrice(hasPromo ? featured.promoPrice! : featured.price, fabric, settings.polyDiscount);
+  const listPrice = fabricPrice(featured.price, fabric, settings.polyDiscount);
   const pct = hasPromo ? Math.round((1 - featured.promoPrice! / featured.price) * 100) : 0;
 
   const features = [
     { icon: Sparkles, label: 'Impresión DTF de alta durabilidad' },
-    { icon: Layers, label: 'Algodón pesado premium 100%' },
+    { icon: Layers, label: 'Algodón pesado o polialgodón' },
     { icon: Ruler, label: 'Tallas S, M, L y XL' },
     { icon: InfinityIcon, label: 'Sin mínimos: desde 1 unidad' },
   ];
 
   const add = () => {
-    onAdd(featured, color, size);
+    onAdd(featured, color, size, fabric);
     setAdded(true);
     setTimeout(() => setAdded(false), 1300);
   };
@@ -126,9 +129,10 @@ export default function Hero({ featured, currency, onAdd }: HeroProps) {
                 </div>
                 <div className="text-right shrink-0">
                   <p className="text-bone font-display text-2xl font-bold">{formatPrice(finalPrice, currency)}</p>
-                  {hasPromo && <p className="text-bone/60 text-sm line-through">{formatPrice(featured.price, currency)}</p>}
+                  {hasPromo && <p className="text-bone/60 text-sm line-through">{formatPrice(listPrice, currency)}</p>}
                 </div>
               </div>
+              <FabricPicker value={fabric} onChange={setFabric} tone="dark" size="sm" />
               <div className="flex items-center justify-between gap-3">
                 <div className="flex gap-1.5">
                   {featured.colors.map(c => (

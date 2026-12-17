@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react';
 import { Star, ShoppingBag, Check } from 'lucide-react';
-import type { Currency, Product, ShirtColorName, Size } from '../data';
-import { CATEGORIES, SHIRT_COLORS, formatPrice } from '../data';
+import type { Currency, Fabric, Product, ShirtColorName, Size } from '../data';
+import { CATEGORIES, SHIRT_COLORS, fabricPrice, formatPrice } from '../data';
+import { useSettings } from '../settings';
+import FabricPicker from './FabricPicker';
 
 interface CatalogProps {
   products: Product[];
   currency: Currency;
-  onAdd: (product: Product, color: ShirtColorName, size: Size) => void;
+  onAdd: (product: Product, color: ShirtColorName, size: Size, fabric: Fabric) => void;
 }
 
 function discountPct(p: Product): number | null {
@@ -19,12 +21,15 @@ function discountPct(p: Product): number | null {
 function ProductCard({ product, currency, onAdd }: { product: Product; currency: Currency; onAdd: CatalogProps['onAdd'] }) {
   const [color, setColor] = useState<ShirtColorName>(product.colors[0]);
   const [size, setSize] = useState<Size>(product.sizes[0]);
+  const [fabric, setFabric] = useState<Fabric>('Algodón pesado');
   const [added, setAdded] = useState(false);
+  const { polyDiscount } = useSettings();
   const pct = discountPct(product);
-  const finalPrice = pct != null ? product.promoPrice! : product.price;
+  const finalPrice = fabricPrice(pct != null ? product.promoPrice! : product.price, fabric, polyDiscount);
+  const listPrice = fabricPrice(product.price, fabric, polyDiscount);
 
   const handleAdd = () => {
-    onAdd(product, color, size);
+    onAdd(product, color, size, fabric);
     setAdded(true);
     setTimeout(() => setAdded(false), 1200);
   };
@@ -79,8 +84,13 @@ function ProductCard({ product, currency, onAdd }: { product: Product; currency:
         <div className="mt-2 sm:mt-3 flex flex-wrap items-baseline gap-x-2">
           <span className="font-display text-lg sm:text-xl font-bold">{formatPrice(finalPrice, currency)}</span>
           {pct != null && (
-            <span className="text-xs sm:text-sm text-mocha line-through">{formatPrice(product.price, currency)}</span>
+            <span className="text-xs sm:text-sm text-mocha line-through">{formatPrice(listPrice, currency)}</span>
           )}
+        </div>
+
+        <div className="mt-3">
+          <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-mocha mb-1 sm:mb-1.5">Tela</p>
+          <FabricPicker value={fabric} onChange={setFabric} size="sm" />
         </div>
 
         <div className="mt-3">

@@ -3,8 +3,10 @@ import {
   ImagePlus, Type, Upload, Trash2, Check, RotateCcw, FlipHorizontal2, Move, Crosshair, Minus, Plus,
   AlertTriangle, CheckCircle2, Ruler, Shirt,
 } from 'lucide-react';
-import type { CartItem, PlacementId, ShirtColorName, SideMockup, Size } from '../data';
-import { ALL_SIZES, DTF_FONTS, INK_COLORS, PLACEMENT_ORDER, PRINT_ZONES, SHIRT_COLORS, formatPrice } from '../data';
+import type { CartItem, Fabric, PlacementId, ShirtColorName, SideMockup, Size } from '../data';
+import { ALL_SIZES, DTF_FONTS, INK_COLORS, PLACEMENT_ORDER, PRINT_ZONES, SHIRT_COLORS, fabricPrice, formatPrice } from '../data';
+import { useSettings } from '../settings';
+import FabricPicker from './FabricPicker';
 import ShirtMockup from './ShirtMockup';
 import { readImageFile } from '../lib/image';
 
@@ -132,6 +134,9 @@ function Step({ n, title, children, aside }: { n: number; title: string; childre
 
 export default function Customizer({ currency, onAdd }: CustomizerProps) {
   const [base, setBase] = useState<ShirtColorName>('Beige Arena');
+  const [fabric, setFabric] = useState<Fabric>('Algodón pesado');
+  const { polyDiscount } = useSettings();
+  const shirtPrice = fabricPrice(BASE_PRICE, fabric, polyDiscount);
   const [view, setView] = useState<Side>('Frente');
   const [designs, setDesigns] = useState<Record<Side, SideDesign>>(initialDesigns);
   const [size, setSize] = useState<Size>('M');
@@ -152,7 +157,7 @@ export default function Customizer({ currency, onAdd }: CustomizerProps) {
 
   const frontPrice = sidePrice(designs.Frente);
   const backPrice = sidePrice(designs.Espalda);
-  const unit = BASE_PRICE + frontPrice + backPrice;
+  const unit = shirtPrice + frontPrice + backPrice;
   const anyDesign = !isEmpty(designs.Frente) || !isEmpty(designs.Espalda);
   const info = printInfo(d);
 
@@ -193,7 +198,7 @@ export default function Customizer({ currency, onAdd }: CustomizerProps) {
     const second = sides[1];
     onAdd({
       name: sides.length === 2 ? 'Diseño DTF personalizado · frente y espalda' : 'Diseño DTF personalizado',
-      detail: [base, ...sides.map(s => sideSummary(s, designs[s])), `Talla ${size}`].join(' · '),
+      detail: [fabric, base, ...sides.map(s => sideSummary(s, designs[s])), `Talla ${size}`].join(' · '),
       price: unit,
       qty,
       color: base,
@@ -309,7 +314,7 @@ export default function Customizer({ currency, onAdd }: CustomizerProps) {
             </p>
 
             <div className="mt-5 rounded-2xl bg-bone border border-border p-4 text-sm space-y-1.5">
-              <div className="flex justify-between gap-2 text-mocha"><span>Camiseta algodón pesado</span><span>{formatPrice(BASE_PRICE, currency)}</span></div>
+              <div className="flex justify-between gap-2 text-mocha"><span>Camiseta {fabric.toLowerCase()}</span><span>{formatPrice(shirtPrice, currency)}</span></div>
               <div className="flex justify-between gap-2 text-mocha">
                 <span>Frente {isEmpty(designs.Frente) ? '(sin diseño)' : `· ${PRINT_ZONES[designs.Frente.placement].label}`}</span>
                 <span className="shrink-0">{frontPrice ? `+${formatPrice(frontPrice, currency)}` : '—'}</span>
@@ -327,7 +332,10 @@ export default function Customizer({ currency, onAdd }: CustomizerProps) {
 
           {/* Controls */}
           <div className="space-y-4">
-            <Step n={1} title="Color de la camiseta" aside={<span className="text-sm text-mocha">{base}</span>}>
+            <Step n={1} title="Tela y color de la camiseta" aside={<span className="text-sm text-mocha">{base}</span>}>
+              <div className="mb-3">
+                <FabricPicker value={fabric} onChange={setFabric} showInfo />
+              </div>
               <div className="flex flex-wrap gap-2">
                 {COLOR_OPTIONS.map(c => (
                   <button

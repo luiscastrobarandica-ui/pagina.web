@@ -10,8 +10,8 @@ import Admin from './components/Admin';
 import { useProducts } from './store';
 import { loadSettings, useSettings } from './settings';
 import { useCart } from './useCart';
-import type { Currency, ShirtColorName, Size } from './data';
-import { formatPrice } from './data';
+import type { Currency, Fabric, ShirtColorName, Size } from './data';
+import { fabricPrice, formatPrice } from './data';
 import logo from './assets/logo.webp?inline';
 
 export default function App() {
@@ -53,12 +53,13 @@ export default function App() {
     [products, settings.featuredId]
   );
 
-  const addProduct = (product: (typeof products)[number], color: ShirtColorName, size: Size) => {
-    const finalPrice = product.promoPrice != null && product.promoPrice < product.price ? product.promoPrice : product.price;
+  const addProduct = (product: (typeof products)[number], color: ShirtColorName, size: Size, fabric: Fabric) => {
+    const base = product.promoPrice != null && product.promoPrice < product.price ? product.promoPrice : product.price;
+    const finalPrice = fabricPrice(base, fabric, settings.polyDiscount);
     add({
-      key: `${product.id}-${color}-${size}`,
+      key: `${product.id}-${color}-${size}-${fabric}`,
       name: product.name,
-      detail: `${color} · Talla ${size}`,
+      detail: `${fabric} · ${color} · Talla ${size}`,
       productId: product.id,
       color,
       size,

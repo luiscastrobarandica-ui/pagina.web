@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Calculator, MessageCircle, TrendingDown, FileDown } from 'lucide-react';
 import { useSettings, certDownloadUrl } from '../settings';
-import { formatPrice, whatsappLink } from '../data';
+import { fabricPrice, formatPrice, whatsappLink, type Fabric } from '../data';
+import FabricPicker from './FabricPicker';
 
 interface WholesaleProps {
   currency: 'COP' | 'USD';
@@ -32,13 +33,16 @@ export function tierFor(qty: number) {
 export default function Wholesale({ currency }: WholesaleProps) {
   const [qty, setQty] = useState(10);
   const [printType, setPrintType] = useState<(typeof PRINT_TYPES)[number]>('Logo bolsillero');
-  const certUrl = certDownloadUrl(useSettings());
+  const [fabric, setFabric] = useState<Fabric>('Algodón pesado');
+  const settings = useSettings();
+  const certUrl = certDownloadUrl(settings);
   const tier = tierFor(qty);
-  const unit = Math.round((BASE_UNIT * (100 - tier.discount)) / 100 / 100) * 100;
+  const baseUnit = fabricPrice(BASE_UNIT, fabric, settings.polyDiscount);
+  const unit = Math.round((baseUnit * (100 - tier.discount)) / 100 / 100) * 100;
   const total = unit * qty;
-  const saved = (BASE_UNIT - unit) * qty;
+  const saved = (baseUnit - unit) * qty;
 
-  const message = `Hola Romstil, quiero una cotización mayorista:\n- Cantidad: ${qty} camisetas\n- Estampado: ${printType}\n- Precio unitario: ${formatPrice(unit, 'COP')} COP\n- Total estimado: ${formatPrice(total, 'COP')} COP\n- Descuento aplicado: ${tier.discount}%${certUrl ? `\n\nSi es para empresa, el certificado bancario de Romstil está aquí: ${certUrl}` : ''}`;
+  const message = `Hola Romstil, quiero una cotización mayorista:\n- Cantidad: ${qty} camisetas\n- Tela: ${fabric}\n- Estampado: ${printType}\n- Precio unitario: ${formatPrice(unit, 'COP')} COP\n- Total estimado: ${formatPrice(total, 'COP')} COP\n- Descuento aplicado: ${tier.discount}%${certUrl ? `\n\nSi es para empresa, el certificado bancario de Romstil está aquí: ${certUrl}` : ''}`;
 
   return (
     <section id="mayorista" className="max-w-6xl mx-auto px-4 sm:px-6 py-14">
@@ -73,6 +77,9 @@ export default function Wholesale({ currency }: WholesaleProps) {
               <span>250</span>
               <span>500</span>
             </div>
+
+            <p className="mt-6 text-sm font-semibold text-bone/80 mb-2">Tipo de tela</p>
+            <FabricPicker value={fabric} onChange={setFabric} tone="dark" showInfo />
 
             <p className="mt-6 text-sm font-semibold text-bone/80 mb-2">Tipo de estampado</p>
             <div className="grid grid-cols-2 gap-2" role="group" aria-label="Tipo de estampado">

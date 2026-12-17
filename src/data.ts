@@ -27,6 +27,18 @@ export interface Product {
   promoPrice?: number | null;
 }
 
+/** Tipos de tela. Los precios del catálogo son los de Algodón pesado. */
+export const FABRICS = ['Algodón pesado', 'Polialgodón'] as const;
+export type Fabric = (typeof FABRICS)[number];
+export const FABRIC_INFO: Record<Fabric, string> = {
+  'Algodón pesado': '100% algodón grueso: premium, firme y duradero.',
+  'Polialgodón': 'Mezcla de algodón y poliéster: liviana, fresca y más económica.',
+};
+/** Precio de una camiseta según la tela (el descuento del polialgodón se fija en Admin → Ajustes). */
+export function fabricPrice(price: number, fabric: Fabric, polyDiscount: number): number {
+  return fabric === 'Polialgodón' ? Math.max(0, price - polyDiscount) : price;
+}
+
 export interface CartItem {
   key: string;
   name: string;

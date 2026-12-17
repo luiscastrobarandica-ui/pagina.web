@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { ShoppingCart, Store, Download, Check, AlertTriangle, Loader2, Undo2 } from 'lucide-react';
-import type { Product } from '../../data';
-import { ALL_SIZES, SHIRT_COLORS } from '../../data';
+import type { Fabric, Product } from '../../data';
+import { ALL_SIZES, SHIRT_COLORS, fabricPrice } from '../../data';
+import { useSettings } from '../../settings';
+import FabricPicker from '../FabricPicker';
 import { fetchAllSales, fetchRecentSales, fetchStock, registerSale, voidSale, ensureCatalogSynced, friendlyError } from '../../lib/adminApi';
 import type { SaleRow, StockRow } from '../../lib/adminApi';
 import { formatCop, downloadCsv, todayIso } from '../../lib/format';
@@ -35,6 +37,8 @@ export default function SalesTab({ products, configured }: SalesTabProps) {
   const [payment, setPayment] = useState('Efectivo');
   const [date, setDate] = useState(todayIso());
   const [note, setNote] = useState('');
+  const [fabric, setFabric] = useState<Fabric>('Algodón pesado');
+  const { polyDiscount } = useSettings();
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -59,10 +63,10 @@ export default function SalesTab({ products, configured }: SalesTabProps) {
 
   // Prefill unit price with the product's effective price (custom: base DTF price)
   useEffect(() => {
-    if (product) setUnitPrice(String(effectivePrice(product)));
-    else if (isCustom) setUnitPrice('75000');
+    if (product) setUnitPrice(String(fabricPrice(effectivePrice(product), fabric, polyDiscount)));
+    else if (isCustom) setUnitPrice(String(fabricPrice(75000, fabric, polyDiscount)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [productId]);
+  }, [productId, fabric]);
 
   const loadSales = () => {
     if (!configured) return;
@@ -106,7 +110,7 @@ export default function SalesTab({ products, configured }: SalesTabProps) {
         unitPriceCop: Number(unitPrice || 0),
         channel,
         payment,
-        note,
+        note: [fabric, note.trim()].filter(Boolean).join(' · '),
         // Today → exact current time; a past date → noon Colombia time of that day
         soldAt: date === todayIso() ? new Date().toISOString() : new Date(`${date}T12:00:00-05:00`).toISOString(),
       });
@@ -240,6 +244,9 @@ export default function SalesTab({ products, configured }: SalesTabProps) {
             />
           ))}
         </div>
+
+        <label className="block text-xs font-semibold text-mocha">Tela</label>
+        <FabricPicker value={fabric} onChange={setFabric} />
 
         <label className="block text-xs font-semibold text-mocha">Talla y cantidad</label>
         <div className="flex gap-2">
