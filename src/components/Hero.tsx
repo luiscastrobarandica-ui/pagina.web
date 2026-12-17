@@ -21,7 +21,7 @@ export default function Hero({ featured, currency, onAdd }: HeroProps) {
 
   const [color, setColor] = useState<ShirtColorName>(featured.colors[0]);
   const [size, setSize] = useState<Size>(featured.sizes.includes('M') ? 'M' : featured.sizes[0]);
-  const [fabric, setFabric] = useState<Fabric>('Algodón pesado');
+  const [fabric, setFabric] = useState<Fabric>('Polialgodón');
   const [added, setAdded] = useState(false);
 
   // When the owner changes the featured shirt, reset the quick picks
@@ -31,8 +31,8 @@ export default function Hero({ featured, currency, onAdd }: HeroProps) {
   }, [featured.id, featured.colors, featured.sizes]);
 
   const hasPromo = featured.promoPrice != null && featured.promoPrice < featured.price;
-  const finalPrice = fabricPrice(hasPromo ? featured.promoPrice! : featured.price, fabric, settings.polyDiscount);
-  const listPrice = fabricPrice(featured.price, fabric, settings.polyDiscount);
+  const finalPrice = fabricPrice(hasPromo ? featured.promoPrice! : featured.price, fabric, settings.heavyExtra);
+  const listPrice = fabricPrice(featured.price, fabric, settings.heavyExtra);
   const pct = hasPromo ? Math.round((1 - featured.promoPrice! / featured.price) * 100) : 0;
 
   const features = [

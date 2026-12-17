@@ -134,9 +134,9 @@ function Step({ n, title, children, aside }: { n: number; title: string; childre
 
 export default function Customizer({ currency, onAdd }: CustomizerProps) {
   const [base, setBase] = useState<ShirtColorName>('Beige Arena');
-  const [fabric, setFabric] = useState<Fabric>('Algodón pesado');
-  const { polyDiscount } = useSettings();
-  const shirtPrice = fabricPrice(BASE_PRICE, fabric, polyDiscount);
+  const [fabric, setFabric] = useState<Fabric>('Polialgodón');
+  const { heavyExtra } = useSettings();
+  const shirtPrice = fabricPrice(BASE_PRICE, fabric, heavyExtra);
   const [view, setView] = useState<Side>('Frente');
   const [designs, setDesigns] = useState<Record<Side, SideDesign>>(initialDesigns);
   const [size, setSize] = useState<Size>('M');

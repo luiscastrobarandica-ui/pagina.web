@@ -453,18 +453,18 @@ export default function SettingsTab({ products }: { products: Product[] }) {
       </div>
 
       <div className="rounded-2xl border border-border bg-bone p-4 space-y-2">
-        <Label icon={DollarSign} htmlFor="set-poly">Precio del Polialgodón: cuánto menos cuesta (COP)</Label>
+        <Label icon={DollarSign} htmlFor="set-poly">Valor extra del Algodón pesado (COP)</Label>
         <input
           id="set-poly"
           className={inputCls}
           inputMode="numeric"
           placeholder="0"
-          value={draft.polyDiscount || ''}
-          onChange={e => set('polyDiscount', Number(e.target.value.replace(/\D/g, '')) || 0)}
+          value={draft.heavyExtra || ''}
+          onChange={e => set('heavyExtra', Number(e.target.value.replace(/\D/g, '')) || 0)}
         />
         <p className="text-[11px] text-mocha">
-          Los precios del catálogo son de <strong>Algodón pesado</strong>. El Polialgodón se vende a ese precio menos este valor
-          {draft.polyDiscount ? <>: una de $69.900 queda en <strong>${(Math.max(0, 69900 - draft.polyDiscount)).toLocaleString('es-CO')}</strong></> : ' (hoy cuestan lo mismo)'}.
+          Los precios del catálogo son de <strong>Polialgodón</strong>. Si el cliente elige <strong>Algodón pesado</strong>, se le suma este valor
+          {draft.heavyExtra ? <>: una de $59.900 queda en <strong>${(59900 + draft.heavyExtra).toLocaleString('es-CO')}</strong></> : ' (hoy cuestan lo mismo)'}.
         </p>
       </div>
 

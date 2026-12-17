@@ -33,7 +33,7 @@ export interface StoreSettings {
   promoEnds: string;     // YYYY-MM-DD (inclusive, Colombia time); '' = no end date
   promoLink: string;     // product id, or '' → catalog, or '#personalizador' / '#mayorista'
   shirtPhotos: Record<string, Partial<Record<ShirtView, ShirtPhoto>>>; // by colour name
-  polyDiscount: number;  // COP que cuesta menos el Polialgodón frente al Algodón pesado (0 = mismo precio)
+  heavyExtra: number;   // COP que cuesta de más el Algodón pesado frente al Polialgodón (0 = mismo precio)
 }
 
 export const DEFAULT_SETTINGS: StoreSettings = {
@@ -56,7 +56,7 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   promoEnds: '',
   promoLink: '',
   shirtPhotos: {},
-  polyDiscount: 0,
+  heavyExtra: 0,
 };
 
 const clamp = (n: unknown, lo: number, hi: number, dflt: number) => {
@@ -110,7 +110,7 @@ function sanitize(raw: unknown): StoreSettings {
     promoEnds: /^\d{4}-\d{2}-\d{2}$/.test(str('promoEnds')) ? str('promoEnds') : '',
     promoLink: str('promoLink'),
     shirtPhotos: sanitizePhotos(o.shirtPhotos),
-    polyDiscount: Math.round(clamp(o.polyDiscount, 0, 1_000_000, 0)),
+    heavyExtra: Math.round(clamp(o.heavyExtra, 0, 1_000_000, 0)),
   };
 }
 

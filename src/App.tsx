@@ -55,7 +55,7 @@ export default function App() {
 
   const addProduct = (product: (typeof products)[number], color: ShirtColorName, size: Size, fabric: Fabric) => {
     const base = product.promoPrice != null && product.promoPrice < product.price ? product.promoPrice : product.price;
-    const finalPrice = fabricPrice(base, fabric, settings.polyDiscount);
+    const finalPrice = fabricPrice(base, fabric, settings.heavyExtra);
     add({
       key: `${product.id}-${color}-${size}-${fabric}`,
       name: product.name,

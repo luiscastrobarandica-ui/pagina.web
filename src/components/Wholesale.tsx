@@ -33,11 +33,11 @@ export function tierFor(qty: number) {
 export default function Wholesale({ currency }: WholesaleProps) {
   const [qty, setQty] = useState(10);
   const [printType, setPrintType] = useState<(typeof PRINT_TYPES)[number]>('Logo bolsillero');
-  const [fabric, setFabric] = useState<Fabric>('Algodón pesado');
+  const [fabric, setFabric] = useState<Fabric>('Polialgodón');
   const settings = useSettings();
   const certUrl = certDownloadUrl(settings);
   const tier = tierFor(qty);
-  const baseUnit = fabricPrice(BASE_UNIT, fabric, settings.polyDiscount);
+  const baseUnit = fabricPrice(BASE_UNIT, fabric, settings.heavyExtra);
   const unit = Math.round((baseUnit * (100 - tier.discount)) / 100 / 100) * 100;
   const total = unit * qty;
   const saved = (baseUnit - unit) * qty;

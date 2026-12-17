@@ -21,12 +21,12 @@ function discountPct(p: Product): number | null {
 function ProductCard({ product, currency, onAdd }: { product: Product; currency: Currency; onAdd: CatalogProps['onAdd'] }) {
   const [color, setColor] = useState<ShirtColorName>(product.colors[0]);
   const [size, setSize] = useState<Size>(product.sizes[0]);
-  const [fabric, setFabric] = useState<Fabric>('Algodón pesado');
+  const [fabric, setFabric] = useState<Fabric>('Polialgodón');
   const [added, setAdded] = useState(false);
-  const { polyDiscount } = useSettings();
+  const { heavyExtra } = useSettings();
   const pct = discountPct(product);
-  const finalPrice = fabricPrice(pct != null ? product.promoPrice! : product.price, fabric, polyDiscount);
-  const listPrice = fabricPrice(product.price, fabric, polyDiscount);
+  const finalPrice = fabricPrice(pct != null ? product.promoPrice! : product.price, fabric, heavyExtra);
+  const listPrice = fabricPrice(product.price, fabric, heavyExtra);
 
   const handleAdd = () => {
     onAdd(product, color, size, fabric);

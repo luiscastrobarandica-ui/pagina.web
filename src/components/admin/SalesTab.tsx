@@ -37,8 +37,8 @@ export default function SalesTab({ products, configured }: SalesTabProps) {
   const [payment, setPayment] = useState('Efectivo');
   const [date, setDate] = useState(todayIso());
   const [note, setNote] = useState('');
-  const [fabric, setFabric] = useState<Fabric>('Algodón pesado');
-  const { polyDiscount } = useSettings();
+  const [fabric, setFabric] = useState<Fabric>('Polialgodón');
+  const { heavyExtra } = useSettings();
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -63,8 +63,8 @@ export default function SalesTab({ products, configured }: SalesTabProps) {
 
   // Prefill unit price with the product's effective price (custom: base DTF price)
   useEffect(() => {
-    if (product) setUnitPrice(String(fabricPrice(effectivePrice(product), fabric, polyDiscount)));
-    else if (isCustom) setUnitPrice(String(fabricPrice(75000, fabric, polyDiscount)));
+    if (product) setUnitPrice(String(fabricPrice(effectivePrice(product), fabric, heavyExtra)));
+    else if (isCustom) setUnitPrice(String(fabricPrice(75000, fabric, heavyExtra)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [productId, fabric]);
 
