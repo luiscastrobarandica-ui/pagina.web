@@ -50,8 +50,8 @@ export default function Hero({ featured, currency, onAdd }: HeroProps) {
       <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-linen blur-3xl pointer-events-none" />
       <div className="absolute top-40 -left-32 w-80 h-80 rounded-full bg-peach/50 blur-3xl pointer-events-none" />
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-20 grid lg:grid-cols-2 gap-10 lg:gap-12 items-center">
-        <div className="animate-fade-up">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-20 grid lg:grid-cols-2 gap-8 lg:gap-12 items-center">
+        <div className="animate-fade-up order-last lg:order-none">
           {live ? (
             <a
               href={promoHref(settings)}
@@ -67,10 +67,10 @@ export default function Hero({ featured, currency, onAdd }: HeroProps) {
               Estudio DTF · Estilo urbano
             </span>
           )}
-          <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-bold leading-[1.1] tracking-tight">
+          <h1 className="font-display text-3xl sm:text-5xl lg:text-6xl font-bold leading-[1.1] tracking-tight">
             Camisetas que <span className="text-brand">cuentan tu historia</span>, estampadas para durar.
           </h1>
-          <p className="mt-5 text-lg text-mocha leading-relaxed max-w-lg">
+          <p className="mt-4 sm:mt-5 text-base sm:text-lg text-mocha leading-relaxed max-w-lg">
             {live && settings.promoText
               ? settings.promoText
               : 'Impresión DTF (Direct to Film) con colores vivos que resisten lavada tras lavada. Diseña la tuya desde una unidad, sin mínimos y con entrega rápida en toda Colombia.'}
@@ -90,7 +90,7 @@ export default function Hero({ featured, currency, onAdd }: HeroProps) {
               Personalizar la mía
             </a>
           </div>
-          <ul className="mt-10 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm text-mocha">
+          <ul className="mt-8 sm:mt-10 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm text-mocha">
             {features.map(({ icon: Icon, label }) => (
               <li key={label} className="flex items-center gap-2">
                 <span className="w-7 h-7 rounded-full bg-white border border-border grid place-items-center text-brand shrink-0">
