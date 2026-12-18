@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { X, Trash2, MapPin, FileDown, UserRound, User, Store as StoreIcon, Truck, Minus, Plus, Copy, Check, MessageCircle, Banknote, Smartphone, KeyRound, Building2, Shirt as ShirtIcon, Clock } from 'lucide-react';
+import { X, Trash2, MapPin, FileDown, UserRound, User, Store as StoreIcon, Truck, Minus, Plus, Copy, Check, MessageCircle, Banknote, Smartphone, KeyRound, Building2, Shirt as ShirtIcon, Clock, Ruler } from 'lucide-react';
 import type { CartItem, Currency } from '../data';
 import { SHIRT_COLORS, formatPrice, whatsappLink } from '../data';
 import { useSettings, certDownloadUrl } from '../settings';
@@ -159,6 +159,7 @@ export default function Cart({ open, onClose, items, currency, subtotal, setQty,
 
   const orderLines = items.map(i => `• ${i.qty} x ${i.name} (${i.detail}) — ${formatPrice(i.price * i.qty, 'COP')} COP`).join('\n');
   const hasCustomArt = items.some(i => i.mockup?.image || i.mockup?.back?.image);
+  const hasDtfMeters = items.some(i => i.dtfMeters);
   const delivery = customer.pickup
     ? `Entrega: recojo en el punto/taller (${customer.city.trim()})`
     : `Entrega a domicilio: ${customer.address.trim()}, ${customer.city.trim()}`;
@@ -176,6 +177,8 @@ export default function Cart({ open, onClose, items, currency, subtotal, setQty,
     customer.isCompany ? 'Contacto' : 'Nombre'
   }: ${customer.name.trim()}\nCelular: ${customer.phone.trim()}\n${delivery}${companyBlock}${
     hasCustomArt ? '\n\nTe envío por este chat la imagen de mi diseño DTF personalizado.' : ''
+  }${
+    hasDtfMeters ? '\n\nTe envío por este chat el archivo para el DTF por metro (PNG con fondo transparente).' : ''
   }\n\nConsulta el estado de tu pedido: ${location.origin}${location.pathname}#pedido=${code}`;
 
   const methods: { id: PayMethod; label: string; icon: typeof Smartphone }[] = [
@@ -230,6 +233,8 @@ export default function Cart({ open, onClose, items, currency, subtotal, setQty,
                         dy={item.mockup.dy}
                         showGuides={false}
                       />
+                    ) : item.dtfMeters ? (
+                      <Ruler className="w-6 h-6 text-brand" />
                     ) : (
                       <ShirtIcon className="w-6 h-6 text-mocha/50" />
                     )}
@@ -389,6 +394,11 @@ export default function Cart({ open, onClose, items, currency, subtotal, setQty,
                 {hasCustomArt && (
                   <p className="text-xs text-mocha bg-bone border border-border rounded-xl px-3 py-2 mb-2">
                     Al enviar el pedido por WhatsApp, adjunta también la imagen de tu diseño en alta calidad.
+                  </p>
+                )}
+                {hasDtfMeters && (
+                  <p className="text-xs text-espresso bg-peach/30 border border-brand/30 rounded-xl px-3 py-2 mb-2">
+                    <strong>DTF por metro:</strong> al enviar el pedido por WhatsApp, adjunta en ese chat tu archivo PNG con fondo transparente.
                   </p>
                 )}
                 <div className="grid grid-cols-3 gap-1.5">

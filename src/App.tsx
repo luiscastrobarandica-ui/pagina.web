@@ -6,6 +6,7 @@ import Hero from './components/Hero';
 import Catalog from './components/Catalog';
 import Customizer from './components/Customizer';
 import Wholesale from './components/Wholesale';
+import DtfMeters from './components/DtfMeters';
 import OrderLookup from './components/OrderLookup';
 import Reviews from './components/Reviews';
 import { fetchPublicReviews, ratingsByProduct, type Review } from './lib/reviewsApi';
@@ -135,6 +136,7 @@ export default function App() {
           currency={currency}
           onAdd={item => add({ ...item, key: `dtf-${Date.now()}` })}
         />
+        <DtfMeters currency={currency} onAdd={item => add(item)} />
         <Wholesale currency={currency} />
         <Reviews reviews={reviews} products={products} />
         <OrderLookup />

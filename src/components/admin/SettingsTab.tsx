@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, Loader2, AlertTriangle, Upload, Trash2, MessageCircle, Smartphone, KeyRound, DollarSign, Mail, Clock, Truck, MapPin, FileText, Building2, ExternalLink, Megaphone } from 'lucide-react';
+import { Check, Loader2, AlertTriangle, Upload, Trash2, MessageCircle, Smartphone, KeyRound, DollarSign, Mail, Clock, Truck, MapPin, FileText, Building2, ExternalLink, Megaphone, Ruler } from 'lucide-react';
 import { useSettings, saveSettings, promoLive } from '../../settings';
 import type { Product } from '../../data';
 import { todayIso } from '../../lib/format';
@@ -462,6 +462,50 @@ export default function SettingsTab({ products }: { products: Product[] }) {
         {JSON.stringify(draft.shirtPhotos) !== JSON.stringify(saved.shirtPhotos) && (
           <p className="text-[11px] font-bold text-brand">Pulsa “Guardar ajustes” para publicarlas.</p>
         )}
+      </div>
+
+      <div className="rounded-2xl border border-border bg-bone p-4 space-y-3">
+        <p className="text-xs font-semibold uppercase tracking-wider text-mocha flex items-center gap-1.5">
+          <Ruler className="w-3.5 h-3.5" /> DTF por metro
+        </p>
+        <div className="grid grid-cols-3 gap-2">
+          <label className="text-[11px] font-semibold text-mocha">
+            Precio por metro (COP)
+            <input
+              id="set-dtf-price"
+              className={`${inputCls} mt-1`}
+              inputMode="numeric"
+              placeholder="0"
+              value={draft.dtfMeterPrice || ''}
+              onChange={e => set('dtfMeterPrice', Number(e.target.value.replace(/\D/g, '')) || 0)}
+            />
+          </label>
+          <label className="text-[11px] font-semibold text-mocha">
+            Ancho del rollo (cm)
+            <input
+              id="set-dtf-width"
+              className={`${inputCls} mt-1`}
+              inputMode="numeric"
+              value={draft.dtfWidthCm || ''}
+              onChange={e => set('dtfWidthCm', Number(e.target.value.replace(/\D/g, '')) || 0)}
+            />
+          </label>
+          <label className="text-[11px] font-semibold text-mocha">
+            Pedido mínimo (m)
+            <input
+              id="set-dtf-min"
+              className={`${inputCls} mt-1`}
+              inputMode="decimal"
+              value={draft.dtfMinMeters || ''}
+              onChange={e => set('dtfMinMeters', Number(e.target.value.replace(',', '.').replace(/[^\d.]/g, '')) || 0)}
+            />
+          </label>
+        </div>
+        <p className="text-[11px] text-mocha">
+          {draft.dtfMeterPrice
+            ? <>El cliente ve el total al instante: 2 metros = <strong>${(draft.dtfMeterPrice * 2).toLocaleString('es-CO')}</strong>.</>
+            : <>Mientras el precio esté en 0, la web muestra “precio por confirmar” y el cliente pide la cotización por WhatsApp.</>}
+        </p>
       </div>
 
       <div className="rounded-2xl border border-border bg-bone p-4 space-y-2">

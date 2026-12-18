@@ -25,6 +25,7 @@ export default function Header({ currency, onCurrencyChange, cartCount, onOpenCa
         <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-mocha">
           <a href="#catalogo" className="hover:text-brand transition-colors">Catálogo</a>
           <a href="#personalizador" className="hover:text-brand transition-colors">Personalizador</a>
+          <a href="#dtf-metro" className="hover:text-brand transition-colors">DTF por metro</a>
           <a href="#mayorista" className="hover:text-brand transition-colors">Mayorista</a>
           <a href="#resenas" className="hover:text-brand transition-colors">Reseñas</a>
         </nav>
@@ -73,6 +74,7 @@ export default function Header({ currency, onCurrencyChange, cartCount, onOpenCa
         {[
           ['#catalogo', 'Catálogo'],
           ['#personalizador', 'Personaliza la tuya'],
+          ['#dtf-metro', 'DTF por metro'],
           ['#mayorista', 'Precios mayoristas'],
           ['#resenas', 'Reseñas'],
         ].map(([href, label]) => (

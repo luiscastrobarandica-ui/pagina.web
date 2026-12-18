@@ -35,7 +35,10 @@ export interface StoreSettings {
   shirtPhotos: Record<string, Partial<Record<ShirtView, ShirtPhoto>>>; // by colour name
   address: string;      // dirección escrita del taller ('' = no se muestra)
   mapsUrl: string;      // enlace de Google Maps del taller
-  heavyExtra: number;   // COP que cuesta de más el Algodón pesado frente al Polialgodón (0 = mismo precio)
+  heavyExtra: number;
+  dtfMeterPrice: number; // COP por metro lineal de DTF (0 = precio por confirmar)
+  dtfWidthCm: number;    // ancho útil del rollo DTF
+  dtfMinMeters: number;  // pedido mínimo en metros   // COP que cuesta de más el Algodón pesado frente al Polialgodón (0 = mismo precio)
 }
 
 export const DEFAULT_SETTINGS: StoreSettings = {
@@ -59,6 +62,9 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   promoLink: '',
   shirtPhotos: {},
   heavyExtra: 0,
+  dtfMeterPrice: 0,
+  dtfWidthCm: 58,
+  dtfMinMeters: 1,
   address: '',
   mapsUrl: 'https://maps.app.goo.gl/8R7EELHZPvDmY5MX9',
 };
@@ -117,6 +123,9 @@ function sanitize(raw: unknown): StoreSettings {
     address: str('address').slice(0, 200),
     mapsUrl: /^https:\/\/[^\s]+$/.test(str('mapsUrl')) ? str('mapsUrl') : DEFAULT_SETTINGS.mapsUrl,
     heavyExtra: Math.round(clamp(o.heavyExtra, 0, 1_000_000, 0)),
+    dtfMeterPrice: Math.round(clamp(o.dtfMeterPrice, 0, 2_000_000, 0)),
+    dtfWidthCm: Math.round(clamp(o.dtfWidthCm, 20, 200, 58)),
+    dtfMinMeters: Math.round(clamp(o.dtfMinMeters, 0.5, 50, 1) * 2) / 2,
   };
 }
 

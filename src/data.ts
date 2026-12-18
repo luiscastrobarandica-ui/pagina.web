@@ -50,6 +50,8 @@ export interface CartItem {
   color?: string;
   size?: Size;
   fabric?: Fabric;
+  /** Metros de DTF (pedido de DTF por metro; el cliente manda el archivo por WhatsApp). */
+  dtfMeters?: number;
   mockup?: SideMockup & {
     base: ShirtColorName;
     view?: 'Frente' | 'Espalda';
