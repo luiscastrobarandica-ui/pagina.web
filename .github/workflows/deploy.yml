@@ -30,24 +30,32 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Setup Pages
+        id: pages
+        uses: actions/configure-pages@v5
+
       - name: Build
         run: |
+          # La dirección se toma sola de GitHub Pages (dominio propio o github.io).
           if [ -n "$CUSTOM_DOMAIN" ]; then
-            BASE=/; export VITE_SITE_URL="https://$CUSTOM_DOMAIN/"
+            BASE=/; SITE="https://$CUSTOM_DOMAIN/"
           else
-            BASE=/${{ github.event.repository.name }}/; export VITE_SITE_URL="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"
+            BASE="${PAGES_BASE_PATH%/}/"
+            SITE="${PAGES_BASE_URL%/}/"
+            SITE="https://${SITE#*://}"
           fi
+          export VITE_SITE_URL="$SITE"
+          echo "Publicando en $VITE_SITE_URL (base $BASE)"
           npm run build -- --base=$BASE
           # Para Google: robots.txt y sitemap.xml con la dirección real de la tienda
           printf 'User-agent: *\nAllow: /\nSitemap: %ssitemap.xml\n' "$VITE_SITE_URL" > dist/robots.txt
           printf '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>%s</loc><changefreq>weekly</changefreq></url></urlset>\n' "$VITE_SITE_URL" > dist/sitemap.xml
         env:
           CUSTOM_DOMAIN: ${{ vars.CUSTOM_DOMAIN }}
+          PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          PAGES_BASE_URL: ${{ steps.pages.outputs.base_url }}
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
-
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
