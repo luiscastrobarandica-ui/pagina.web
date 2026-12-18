@@ -39,7 +39,7 @@ interface SideDesign {
 }
 
 const BASE_PRICE = 69900;
-const COLOR_OPTIONS: ShirtColorName[] = ['Blanco', 'Beige Arena', 'Naranja', 'Negro', 'Café Tostado', 'Verde Oliva'];
+const COLOR_OPTIONS: ShirtColorName[] = ['Blanco', 'Blanco Hueso', 'Beige Arena', 'Naranja', 'Negro', 'Café Tostado', 'Verde Oliva'];
 const QUICK_PHRASES = ['ROMSTIL', 'Hecho en Colombia', 'Team 2026', 'Mi Parche', 'Costeño de Corazón'];
 
 const blankSide = (side: Side): SideDesign => ({

@@ -1,6 +1,6 @@
 import { getSettings } from './settings';
 
-export type ShirtColorName = 'Blanco' | 'Beige Arena' | 'Naranja' | 'Negro' | 'Café Tostado' | 'Verde Oliva';
+export type ShirtColorName = 'Blanco' | 'Blanco Hueso' | 'Beige Arena' | 'Naranja' | 'Negro' | 'Café Tostado' | 'Verde Oliva';
 export type Size = 'S' | 'M' | 'L' | 'XL';
 export type CategoryName = 'Plato 400 Años' | 'Urbano' | 'Minimalista' | 'Anime / Geek' | 'Retro' | 'Personalizables';
 export type Currency = 'COP' | 'USD';
@@ -73,7 +73,8 @@ export interface SideMockup {
 }
 
 export const SHIRT_COLORS: Record<ShirtColorName, ShirtColor> = {
-  'Blanco': { name: 'Blanco', hex: '#F5F2EA', dark: false },
+  'Blanco': { name: 'Blanco', hex: '#F8F8F5', dark: false },
+  'Blanco Hueso': { name: 'Blanco Hueso', hex: '#EDE4D3', dark: false },
   'Beige Arena': { name: 'Beige Arena', hex: '#E8DCC6', dark: false },
   'Naranja': { name: 'Naranja', hex: '#E85D04', dark: true },
   'Negro': { name: 'Negro', hex: '#231F1A', dark: true },

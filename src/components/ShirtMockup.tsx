@@ -8,6 +8,17 @@ import type { ShirtPhoto } from '../settings';
 export const VB_W = 400;
 export const VB_H = 440;
 
+// Photo-based base shirt for every color (public/mockup/<color>-<side>.webp, drawn to match the print zones).
+// Average chest luminance of each image, used to blend the fabric's folds over the print.
+const MOCKUP_LUM: Record<string, number> = { 'blanco-frente': 0.9693, 'blanco-hueso-frente': 0.8946, 'beige-arena-frente': 0.8644, 'naranja-frente': 0.4523, 'negro-frente': 0.1224, 'cafe-tostado-frente': 0.3559, 'verde-oliva-frente': 0.4264, 'blanco-espalda': 0.9693, 'blanco-hueso-espalda': 0.8946, 'beige-arena-espalda': 0.8644, 'naranja-espalda': 0.4523, 'negro-espalda': 0.1224, 'cafe-tostado-espalda': 0.3559, 'verde-oliva-espalda': 0.4264 };
+
+function builtinPhoto(colorName: string, view: 'Frente' | 'Espalda'): ShirtPhoto | undefined {
+  const slug = colorName.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, '-');
+  const key = `${slug}-${view === 'Frente' ? 'frente' : 'espalda'}`;
+  const lum = MOCKUP_LUM[key];
+  return lum ? { url: `${import.meta.env.BASE_URL}mockup/${key}.webp`, lum, s: 1, x: 0, y: 0 } : undefined;
+}
+
 // Torso rectangle in viewBox units (used for the clip path)
 const TORSO = { x: 104, y: 60, w: 192, h: 360 };
 
@@ -69,7 +80,8 @@ export default function ShirtMockup({
   calibrate = false,
 }: ShirtMockupProps) {
   const savedPhoto = useSettings().shirtPhotos[color.name]?.[view];
-  const photo = photoProp === undefined ? savedPhoto : photoProp;
+  const builtin = photoProp === undefined && !savedPhoto ? builtinPhoto(color.name, view) : undefined;
+  const photo = photoProp === undefined ? savedPhoto ?? builtin : photoProp;
   const fill = color.hex;
   const dark = Boolean(color.dark);
   // Fabric lighting: folds darken, ridges catch light (stronger on dark cloth so they stay visible)
@@ -252,7 +264,7 @@ export default function ShirtMockup({
         className="absolute inset-0 w-full h-full transition-colors duration-300"
         role="img"
         aria-label={`Camiseta color ${color.name}, vista ${view}`}
-        style={compact || photo ? undefined : { filter: 'drop-shadow(0 14px 22px rgba(44,36,30,0.22))' }}
+        style={compact || (photo && !builtin) ? undefined : { filter: 'drop-shadow(0 14px 22px rgba(44,36,30,0.22))' }}
       >
         <defs>
           <linearGradient id={shadeId} x1="0" y1="0" x2="1" y2="0">
@@ -306,7 +318,7 @@ export default function ShirtMockup({
               <feColorMatrix type="matrix" values={`${lumRow}  ${lumRow}  ${lumRow}  0 0 0 1 0`} />
             </filter>
             <g clipPath={`url(#${frameId})`}>
-              <rect x="0" y="0" width={VB_W} height={VB_H} fill="#EFEAE2" />
+              {!builtin && <rect x="0" y="0" width={VB_W} height={VB_H} fill="#EFEAE2" />}
               <image href={photo.url} x={px} y={py} width={pw} height={ph} preserveAspectRatio="xMidYMid meet" />
             </g>
           </>
