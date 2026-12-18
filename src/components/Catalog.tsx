@@ -171,7 +171,7 @@ export default function Catalog({ products, currency, onAdd, ratings }: CatalogP
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
         <div>
           <p className="text-xs font-semibold uppercase tracking-widest text-brand mb-1">Catálogo</p>
-          <h2 className="font-display text-3xl sm:text-4xl font-bold">Diseñas que hablan por ti</h2>
+          <h2 className="font-display text-3xl sm:text-4xl font-bold">Diseños que hablan por ti</h2>
         </div>
         <p className="text-sm text-mocha">{filtered.length} modelo{filtered.length !== 1 ? 's' : ''}</p>
       </div>
