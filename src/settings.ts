@@ -62,7 +62,7 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   promoLink: '',
   shirtPhotos: {},
   heavyExtra: 0,
-  dtfMeterPrice: 0,
+  dtfMeterPrice: 40000,
   dtfWidthCm: 58,
   dtfMinMeters: 1,
   address: '',
@@ -123,7 +123,7 @@ function sanitize(raw: unknown): StoreSettings {
     address: str('address').slice(0, 200),
     mapsUrl: /^https:\/\/[^\s]+$/.test(str('mapsUrl')) ? str('mapsUrl') : DEFAULT_SETTINGS.mapsUrl,
     heavyExtra: Math.round(clamp(o.heavyExtra, 0, 1_000_000, 0)),
-    dtfMeterPrice: Math.round(clamp(o.dtfMeterPrice, 0, 2_000_000, 0)),
+    dtfMeterPrice: Math.round(clamp(o.dtfMeterPrice, 0, 2_000_000, DEFAULT_SETTINGS.dtfMeterPrice)),
     dtfWidthCm: Math.round(clamp(o.dtfWidthCm, 20, 200, 58)),
     dtfMinMeters: Math.round(clamp(o.dtfMinMeters, 0.5, 50, 1) * 2) / 2,
   };
