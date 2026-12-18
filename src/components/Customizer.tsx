@@ -177,6 +177,9 @@ export default function Customizer({ currency, onAdd }: CustomizerProps) {
     if (fileRef.current) fileRef.current.value = '';
   };
 
+  // White shirts are shown on a dark background so they stand out
+  const lightShirt = base === 'Blanco' || base === 'Blanco Hueso';
+
   const choosePlacement = (id: PlacementId) => {
     const target = PRINT_ZONES[id].view;
     // Small zones (pocket logo, upper back) start full size; big zones at a medium size
@@ -273,7 +276,7 @@ export default function Customizer({ currency, onAdd }: CustomizerProps) {
               </button>
             </div>
 
-            <div className="relative">
+            <div className={`relative rounded-3xl transition-colors duration-300 ${lightShirt ? 'bg-espresso' : ''}`}>
               <ShirtMockup
                 color={color}
                 view={view}
@@ -291,7 +294,9 @@ export default function Customizer({ currency, onAdd }: CustomizerProps) {
               {/* Other side thumbnail */}
               <button
                 onClick={() => setView(other)}
-                className="absolute bottom-0 right-0 w-20 sm:w-24 rounded-2xl border border-border bg-bone/90 p-1.5 shadow-card hover:border-brand transition-colors"
+                className={`absolute bottom-0 right-0 w-20 sm:w-24 rounded-2xl border p-1.5 shadow-card hover:border-brand transition-colors ${
+                  lightShirt ? 'border-white/20 bg-[#3a312a]' : 'border-border bg-bone/90'
+                }`}
                 aria-label={`Ver ${other.toLowerCase()}`}
               >
                 <ShirtMockup
@@ -308,7 +313,7 @@ export default function Customizer({ currency, onAdd }: CustomizerProps) {
                   dy={designs[other].dy}
                   showGuides={false}
                 />
-                <span className="block text-[10px] font-bold text-mocha mt-0.5">{other}</span>
+                <span className={`block text-[10px] font-bold mt-0.5 ${lightShirt ? 'text-bone' : 'text-mocha'}`}>{other}</span>
               </button>
             </div>
 
