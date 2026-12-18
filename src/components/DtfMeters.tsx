@@ -18,11 +18,25 @@ export default function DtfMeters({ currency, onAdd }: DtfMetersProps) {
   const price = settings.dtfMeterPrice;
   const width = settings.dtfWidthCm;
   const [meters, setMeters] = useState(Math.max(min, 1));
+  /** Lo que el cliente está escribiendo (ej: "2,5"); se valida al salir del campo. */
+  const [typed, setTyped] = useState<string | null>(null);
   const [added, setAdded] = useState(false);
 
-  const m = Math.max(min, meters);
+  const m = Math.min(100, Math.max(min, meters));
+  const show = (v: number) => v.toLocaleString('es-CO', { maximumFractionDigits: 1 });
   const total = Math.round(m * price);
-  const step = (d: number) => setMeters(v => Math.min(100, Math.max(min, Math.round((Math.max(min, v) + d) * 2) / 2)));
+  const step = (d: number) => {
+    setTyped(null);
+    setMeters(v => Math.min(100, Math.max(min, Math.round((Math.max(min, v) + d) * 2) / 2)));
+  };
+
+  // Acepta "2,5", "2.5" o "3": redondea a 10 cm y respeta el mínimo y el máximo
+  const onType = (value: string) => {
+    const clean = value.replace(/[^\d.,]/g, '').slice(0, 5);
+    setTyped(clean);
+    const n = Number(clean.replace(',', '.'));
+    if (Number.isFinite(n) && n > 0) setMeters(Math.round(n * 10) / 10);
+  };
 
   const detail = `${fmtM(m)} · ancho ${width} cm`;
 
@@ -90,9 +104,19 @@ export default function DtfMeters({ currency, onAdd }: DtfMetersProps) {
               >
                 <Minus className="w-5 h-5" />
               </button>
-              <p className="flex-1 text-center font-display text-3xl font-bold text-espresso" aria-live="polite">
-                {fmtM(m)}
-              </p>
+              <label className="flex-1 min-w-0 flex items-baseline justify-center gap-1 rounded-xl border border-border bg-white px-2 focus-within:ring-2 focus-within:ring-brand/40">
+                <span className="sr-only">Metros de DTF</span>
+                <input
+                  value={typed ?? show(m)}
+                  onChange={e => onType(e.target.value)}
+                  onFocus={e => e.target.select()}
+                  onBlur={() => setTyped(null)}
+                  inputMode="decimal"
+                  aria-describedby="dtf-metros-ayuda"
+                  className="w-[4.5ch] min-w-0 h-12 bg-transparent text-right font-display text-3xl font-bold text-espresso focus:outline-none"
+                />
+                <span className="shrink-0 font-display text-2xl font-bold text-mocha pr-1">m</span>
+              </label>
               <button
                 type="button"
                 onClick={() => step(0.5)}
@@ -103,8 +127,11 @@ export default function DtfMeters({ currency, onAdd }: DtfMetersProps) {
                 <Plus className="w-5 h-5" />
               </button>
             </div>
-            <p className="text-xs text-mocha text-center mt-2">
-              Ancho del rollo: {width} cm · se vende por medio metro · mínimo {fmtM(min)}
+            {typed !== null && Number(typed.replace(',', '.')) < min && (
+              <p className="text-xs font-semibold text-brand text-center mt-2">El pedido mínimo es de {fmtM(min)}.</p>
+            )}
+            <p id="dtf-metros-ayuda" className="text-xs text-mocha text-center mt-2">
+              Escribe los metros (ej: 2,5) o usa − y +. Ancho del rollo: {width} cm · mínimo {fmtM(min)}
             </p>
           </div>
 
