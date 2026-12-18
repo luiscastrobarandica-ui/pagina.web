@@ -468,33 +468,33 @@ export default function SettingsTab({ products }: { products: Product[] }) {
         <p className="text-xs font-semibold uppercase tracking-wider text-mocha flex items-center gap-1.5">
           <Ruler className="w-3.5 h-3.5" /> DTF por metro
         </p>
-        <div className="grid grid-cols-3 gap-2">
-          <label className="text-[11px] font-semibold text-mocha">
+        <div className="grid grid-cols-3 gap-x-2 gap-y-1 items-stretch">
+          <label className="flex flex-col gap-1 text-[11px] font-semibold text-mocha">
             Precio por metro (COP)
             <input
               id="set-dtf-price"
-              className={`${inputCls} mt-1`}
+              className={`${inputCls} mt-auto`}
               inputMode="numeric"
               placeholder="0"
               value={draft.dtfMeterPrice || ''}
               onChange={e => set('dtfMeterPrice', Number(e.target.value.replace(/\D/g, '')) || 0)}
             />
           </label>
-          <label className="text-[11px] font-semibold text-mocha">
+          <label className="flex flex-col gap-1 text-[11px] font-semibold text-mocha">
             Ancho del rollo (cm)
             <input
               id="set-dtf-width"
-              className={`${inputCls} mt-1`}
+              className={`${inputCls} mt-auto`}
               inputMode="numeric"
               value={draft.dtfWidthCm || ''}
               onChange={e => set('dtfWidthCm', Number(e.target.value.replace(/\D/g, '')) || 0)}
             />
           </label>
-          <label className="text-[11px] font-semibold text-mocha">
+          <label className="flex flex-col gap-1 text-[11px] font-semibold text-mocha">
             Pedido mínimo (m)
             <input
               id="set-dtf-min"
-              className={`${inputCls} mt-1`}
+              className={`${inputCls} mt-auto`}
               inputMode="decimal"
               value={draft.dtfMinMeters || ''}
               onChange={e => set('dtfMinMeters', Number(e.target.value.replace(',', '.').replace(/[^\d.]/g, '')) || 0)}
