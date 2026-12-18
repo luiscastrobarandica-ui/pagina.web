@@ -237,7 +237,7 @@ export default function Reviews({ reviews, products }: ReviewsProps) {
                     </div>
                   ))}
                   {photos.length < MAX_REVIEW_PHOTOS && (
-                    <label className="w-20 h-20 rounded-xl border-2 border-dashed border-border bg-bone text-mocha hover:border-brand hover:text-brand cursor-pointer flex flex-col items-center justify-center gap-1 text-[11px] font-semibold">
+                    <label className="relative w-20 h-20 rounded-xl border-2 border-dashed border-border bg-bone text-mocha hover:border-brand hover:text-brand cursor-pointer flex flex-col items-center justify-center gap-1 text-[11px] font-semibold">
                       <Camera className="w-5 h-5" />
                       Agregar
                       <input

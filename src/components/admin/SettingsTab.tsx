@@ -149,7 +149,7 @@ function ShirtPhotosField({ value, onChange }: {
           {slider('x', 'Izquierda / derecha', -0.4, 0.4)}
           {slider('y', 'Arriba / abajo', -0.4, 0.4)}
           <div className="flex flex-wrap gap-2">
-            <label className="inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-xl border border-border bg-white text-xs font-bold cursor-pointer hover:border-brand">
+            <label className="relative inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-xl border border-border bg-white text-xs font-bold cursor-pointer hover:border-brand">
               {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />} Cambiar foto
               <input type="file" accept="image/*" className="sr-only" onChange={onFile} disabled={busy} />
             </label>
@@ -168,7 +168,7 @@ function ShirtPhotosField({ value, onChange }: {
           </div>
         </div>
       ) : (
-        <label className="flex items-center justify-center gap-2 min-h-[48px] rounded-xl border-2 border-dashed border-brand/50 bg-linen text-sm font-bold text-espresso cursor-pointer hover:border-brand">
+        <label className="relative flex items-center justify-center gap-2 min-h-[48px] rounded-xl border-2 border-dashed border-brand/50 bg-linen text-sm font-bold text-espresso cursor-pointer hover:border-brand">
           {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Camera className="w-4 h-4 text-brand" />}
           Subir foto · {colorName} · {view.toLowerCase()}
           <input id="shirt-photo-upload" type="file" accept="image/*" className="sr-only" onChange={onFile} disabled={busy} />
