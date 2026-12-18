@@ -179,7 +179,9 @@ export default function Customizer({ currency, onAdd }: CustomizerProps) {
 
   const choosePlacement = (id: PlacementId) => {
     const target = PRINT_ZONES[id].view;
-    patch({ placement: id, dx: 0, dy: 0 }, target);
+    // Small zones (pocket logo, upper back) start full size; big zones at a medium size
+    const startScale: Record<PlacementId, number> = { bolsillo: 100, 'espalda-alta': 100, 'pecho-central': 60, 'espalda-completa': 60 };
+    patch({ placement: id, dx: 0, dy: 0, ...(designs[target].placement !== id ? { scale: startScale[id] } : {}) }, target);
     setView(target);
   };
 

@@ -216,7 +216,7 @@ export default function ShirtMockup({
   const [unit, setUnit] = useState({ w: 0, h: 0 });
 
   const maxFontSize = 44;
-  const baseFontSize = Math.min(maxFontSize, imgH * 0.4, textH > 0 ? textH * 0.8 : boxH * 0.4);
+  const baseFontSize = Math.min(maxFontSize, textH > 0 ? textH * 0.8 : boxH * 0.75);
   const availW = boxW * 0.98;
   const availH = (textH > 0 ? textH : boxH) * 0.98;
   const fontSize =
