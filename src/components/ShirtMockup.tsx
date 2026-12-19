@@ -296,13 +296,11 @@ export default function ShirtMockup({
               values={dark ? '0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.09 -0.02' : '0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.11 -0.03'}
             />
           </filter>
-          {/* Print sits IN the fabric: tiny warp + knit showing through */}
+          {/* Print sits IN the fabric: a faint knit shows through, shapes stay sharp */}
           <filter id={printId} x="-5%" y="-5%" width="110%" height="110%">
-            <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="3" result="warp" />
-            <feDisplacementMap in="SourceGraphic" in2="warp" scale="2.5" xChannelSelector="R" yChannelSelector="G" result="d" />
             <feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="1" seed="11" result="k" />
-            <feColorMatrix in="k" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -0.35 1.12" result="km" />
-            <feComposite in="d" in2="km" operator="in" />
+            <feColorMatrix in="k" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -0.12 1.05" result="km" />
+            <feComposite in="SourceGraphic" in2="km" operator="in" />
           </filter>
         </defs>
 
