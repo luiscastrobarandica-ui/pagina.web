@@ -35,6 +35,9 @@ export interface StoreSettings {
   shirtPhotos: Record<string, Partial<Record<ShirtView, ShirtPhoto>>>; // by colour name
   address: string;      // dirección escrita del taller ('' = no se muestra)
   mapsUrl: string;      // enlace de Google Maps del taller
+  instagram: string;    // usuario (@romstil) o enlace
+  facebook: string;
+  tiktok: string;
   heavyExtra: number;
   dtfMeterPrice: number; // COP por metro lineal de DTF (0 = precio por confirmar)
   dtfWidthCm: number;    // ancho útil del rollo DTF
@@ -67,6 +70,9 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   dtfMinMeters: 1,
   address: '',
   mapsUrl: 'https://maps.app.goo.gl/8R7EELHZPvDmY5MX9',
+  instagram: 'https://www.instagram.com/rom_still_/',
+  facebook: '',
+  tiktok: '',
 };
 
 const clamp = (n: unknown, lo: number, hi: number, dflt: number) => {
@@ -122,6 +128,9 @@ function sanitize(raw: unknown): StoreSettings {
     shirtPhotos: sanitizePhotos(o.shirtPhotos),
     address: str('address').slice(0, 200),
     mapsUrl: /^https:\/\/[^\s]+$/.test(str('mapsUrl')) ? str('mapsUrl') : DEFAULT_SETTINGS.mapsUrl,
+    instagram: str('instagram').trim().slice(0, 200),
+    facebook: str('facebook').trim().slice(0, 200),
+    tiktok: str('tiktok').trim().slice(0, 200),
     heavyExtra: Math.round(clamp(o.heavyExtra, 0, 1_000_000, 0)),
     dtfMeterPrice: Math.round(clamp(o.dtfMeterPrice, 0, 2_000_000, DEFAULT_SETTINGS.dtfMeterPrice)),
     dtfWidthCm: Math.round(clamp(o.dtfWidthCm, 20, 200, 58)),
@@ -203,4 +212,22 @@ export async function saveSettings(next: StoreSettings): Promise<void> {
     .upsert({ id: 1, data: clean, updated_at: new Date().toISOString() }, { onConflict: 'id' });
   if (error) throw error;
   set(clean);
+}
+
+export type SocialNetwork = 'instagram' | 'facebook' | 'tiktok';
+
+const SOCIAL_BASE: Record<SocialNetwork, string> = {
+  instagram: 'https://www.instagram.com/',
+  facebook: 'https://www.facebook.com/',
+  tiktok: 'https://www.tiktok.com/@',
+};
+
+/** Turns "@romstil", "romstil" or a full link into a safe https link ('' when empty or invalid). */
+export function socialUrl(network: SocialNetwork, value: string): string {
+  const v = value.trim();
+  if (!v) return '';
+  if (/^https:\/\/[^\s"'<>]+$/i.test(v)) return v;
+  if (/^(www\.)?(instagram|facebook|fb|tiktok)\.com\//i.test(v)) return `https://${v}`;
+  const user = v.replace(/^@/, '');
+  return /^[A-Za-z0-9._-]{1,60}$/.test(user) ? SOCIAL_BASE[network] + user : '';
 }

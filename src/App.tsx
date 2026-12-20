@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { MapPin, Clock } from 'lucide-react';
+import { MapPin, Clock, Instagram, Facebook } from 'lucide-react';
 import Header from './components/Header';
 import PromoBar from './components/PromoBar';
 import Hero from './components/Hero';
@@ -14,15 +14,28 @@ import { logVisit } from './lib/visits';
 import Cart from './components/Cart';
 import Admin from './components/Admin';
 import { useProducts } from './store';
-import { loadSettings, useSettings } from './settings';
+import { loadSettings, useSettings, socialUrl } from './settings';
 import { useCart } from './useCart';
 import type { Currency, Fabric, ShirtColorName, Size } from './data';
 import { fabricPrice, formatPrice } from './data';
 import logo from './assets/logo.webp?inline';
 
+function TikTokIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="w-4 h-4" fill="currentColor" aria-hidden="true">
+      <path d="M16.6 5.82A4.28 4.28 0 0 1 15.54 3h-3.09v12.4a2.59 2.59 0 1 1-2.59-2.59c.27 0 .53.04.77.12V9.77a5.7 5.7 0 0 0-.77-.05 5.68 5.68 0 1 0 5.68 5.68V9.01a7.35 7.35 0 0 0 4.3 1.38V7.3a4.29 4.29 0 0 1-3.24-1.48Z" />
+    </svg>
+  );
+}
+
 export default function App() {
   const catalog = useProducts();
   const settings = useSettings(); // re-render prices/links when the owner changes the settings
+  const socials = [
+    { label: 'Instagram', url: socialUrl('instagram', settings.instagram), icon: <Instagram className="w-4 h-4" /> },
+    { label: 'Facebook', url: socialUrl('facebook', settings.facebook), icon: <Facebook className="w-4 h-4" /> },
+    { label: 'TikTok', url: socialUrl('tiktok', settings.tiktok), icon: <TikTokIcon /> },
+  ].filter(s => s.url);
 
   useEffect(() => {
     logVisit();
@@ -160,6 +173,25 @@ export default function App() {
               WhatsApp: {waPretty}
             </a>
             {settings.email && <p className="text-mocha">{settings.email}</p>}
+            {socials.length > 0 && (
+              <>
+                <p className="font-semibold mt-4 mb-2">Síguenos</p>
+                <div className="flex flex-wrap gap-2">
+                  {socials.map(s => (
+                    <a
+                      key={s.label}
+                      href={s.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`${s.label} de RomStil`}
+                      className="inline-flex items-center gap-1.5 min-h-[40px] rounded-full border border-border bg-white px-3 text-xs font-bold text-espresso hover:border-brand hover:text-brand"
+                    >
+                      {s.icon} {s.label}
+                    </a>
+                  ))}
+                </div>
+              </>
+            )}
           </div>
           <div>
             <p className="font-semibold mb-2">Horario de atención</p>

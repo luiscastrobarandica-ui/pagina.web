@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Check, Loader2, AlertTriangle, Upload, Trash2, MessageCircle, Smartphone, KeyRound, DollarSign, Mail, Clock, Truck, MapPin, FileText, Building2, ExternalLink, Megaphone, Ruler } from 'lucide-react';
-import { useSettings, saveSettings, promoLive } from '../../settings';
+import { Check, Loader2, AlertTriangle, Upload, Trash2, MessageCircle, Smartphone, KeyRound, DollarSign, Mail, Clock, Truck, MapPin, FileText, Building2, ExternalLink, Megaphone, Ruler, Instagram, Facebook, AtSign } from 'lucide-react';
+import { useSettings, saveSettings, promoLive, socialUrl } from '../../settings';
 import type { Product } from '../../data';
 import { todayIso } from '../../lib/format';
 import type { StoreSettings } from '../../settings';
@@ -419,6 +419,33 @@ export default function SettingsTab({ products }: { products: Product[] }) {
             {draft.mapsUrl && <a href={draft.mapsUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand underline">Probar enlace</a>}
           </p>
         </div>
+      </div>
+
+      <div className="rounded-2xl border border-border bg-bone p-4 space-y-3">
+        <p className="text-xs font-semibold uppercase tracking-wider text-mocha">Redes sociales</p>
+        <p className="text-[11px] text-mocha">Pega el enlace de tu perfil o escribe el usuario (ej: @rom_still_). Las que dejes vacías no se muestran.</p>
+        {([
+          ['instagram', 'Instagram', Instagram],
+          ['facebook', 'Facebook', Facebook],
+          ['tiktok', 'TikTok', AtSign],
+        ] as const).map(([key, label, Icon]) => {
+          const url = socialUrl(key, draft[key]);
+          return (
+            <div key={key}>
+              <Label icon={Icon} htmlFor={`set-${key}`}>{label}</Label>
+              <input id={`set-${key}`} className={inputCls} value={draft[key]} placeholder="@usuario o enlace" onChange={e => set(key, e.target.value)} />
+              {draft[key].trim() && (
+                <p className="text-[11px] mt-1">
+                  {url ? (
+                    <a href={url} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand underline">Probar enlace</a>
+                  ) : (
+                    <span className="text-red-600">Revisa el usuario o el enlace.</span>
+                  )}
+                </p>
+              )}
+            </div>
+          );
+        })}
       </div>
 
       <div className="rounded-2xl border border-border bg-bone p-4 space-y-3">
