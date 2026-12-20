@@ -32,9 +32,9 @@ export default function App() {
   const catalog = useProducts();
   const settings = useSettings(); // re-render prices/links when the owner changes the settings
   const socials = [
-    { label: 'Instagram', url: socialUrl('instagram', settings.instagram), icon: <Instagram className="w-4 h-4" /> },
-    { label: 'Facebook', url: socialUrl('facebook', settings.facebook), icon: <Facebook className="w-4 h-4" /> },
-    { label: 'TikTok', url: socialUrl('tiktok', settings.tiktok), icon: <TikTokIcon /> },
+    { label: 'Instagram', url: socialUrl('instagram', settings.instagram), icon: <Instagram className="w-4 h-4" />, style: 'bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF]' },
+    { label: 'Facebook', url: socialUrl('facebook', settings.facebook), icon: <Facebook className="w-4 h-4" />, style: 'bg-[#1877F2]' },
+    { label: 'TikTok', url: socialUrl('tiktok', settings.tiktok), icon: <TikTokIcon />, style: 'bg-black ring-1 ring-white/20' },
   ].filter(s => s.url);
 
   useEffect(() => {
@@ -155,6 +155,32 @@ export default function App() {
         <OrderLookup />
       </main>
 
+      {socials.length > 0 && (
+        <section aria-labelledby="redes-title" className="bg-espresso text-bone">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-12 flex flex-col sm:flex-row items-center justify-between gap-6 text-center sm:text-left">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand">Redes sociales</p>
+              <h2 id="redes-title" className="font-display text-2xl sm:text-3xl font-bold mt-1">Síguenos y entérate primero</h2>
+              <p className="text-sm text-bone/70 mt-1">Nuevos diseños, promociones y clientes luciendo su RomStil.</p>
+            </div>
+            <div className="flex flex-wrap justify-center gap-3">
+              {socials.map(s => (
+                <a
+                  key={s.label}
+                  href={s.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`${s.label} de RomStil`}
+                  className={`inline-flex items-center gap-2.5 min-h-[52px] rounded-full px-6 text-base font-bold text-white shadow-lg transition-transform hover:scale-105 ${s.style}`}
+                >
+                  <span className="[&>svg]:w-6 [&>svg]:h-6">{s.icon}</span> {s.label}
+                </a>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
       <footer className="border-t border-border bg-sand/60">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 grid sm:grid-cols-3 gap-8 text-sm">
           <div>
@@ -183,8 +209,8 @@ export default function App() {
                       href={s.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      aria-label={`${s.label} de RomStil`}
-                      className="inline-flex items-center gap-1.5 min-h-[40px] rounded-full border border-border bg-white px-3 text-xs font-bold text-espresso hover:border-brand hover:text-brand"
+                      aria-label={`${s.label} de RomStil (pie de página)`}
+                      className={`inline-flex items-center gap-1.5 min-h-[40px] rounded-full px-3.5 text-xs font-bold text-white ${s.style}`}
                     >
                       {s.icon} {s.label}
                     </a>
