@@ -71,7 +71,7 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   address: '',
   mapsUrl: 'https://maps.app.goo.gl/8R7EELHZPvDmY5MX9',
   instagram: 'https://www.instagram.com/rom_still_/',
-  facebook: '',
+  facebook: 'https://www.facebook.com/share/1YdVydkfRV/',
   tiktok: '',
 };
 
