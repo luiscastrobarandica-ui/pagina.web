@@ -8,6 +8,7 @@ import { fetchAllSales, fetchRecentSales, fetchStock, registerSale, voidSale, en
 import type { SaleRow, StockRow } from '../../lib/adminApi';
 import { formatCop, downloadCsv, todayIso } from '../../lib/format';
 import DtfSalesPanel from './DtfSalesPanel';
+import QuickSale from './QuickSale';
 
 const COLOR_NAMES = Object.keys(SHIRT_COLORS) as (keyof typeof SHIRT_COLORS)[];
 const PAYMENTS = ['Efectivo', 'Nequi', 'Llave Bre-B', 'Transferencia', 'Tarjeta', 'Otro'];
@@ -223,11 +224,14 @@ export default function SalesTab({ products, configured }: SalesTabProps) {
   return (
     <div className="p-5 space-y-5">
       {modeToggle}
-      {/* Register sale form */}
-      <div className="rounded-2xl border border-border bg-bone p-4 space-y-3">
-        <p className="text-xs font-semibold uppercase tracking-wider text-mocha flex items-center gap-1.5">
-          <ShoppingCart className="w-3.5 h-3.5" /> Registrar venta
-        </p>
+      <QuickSale products={products} stock={stock} onSaved={loadSales} />
+
+      {/* Venta detallada: personalizada, otra fecha, precio especial */}
+      <details className="rounded-2xl border border-border bg-bone p-4 space-y-3 [&[open]>summary]:mb-3">
+        <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wider text-mocha flex items-center gap-1.5">
+          <ShoppingCart className="w-3.5 h-3.5" /> Otra venta: personalizada, otra fecha o precio especial
+        </summary>
+        <div className="space-y-3">
 
         {stock !== null && stockProducts.length === 0 && !isCustom && (
           <p className="text-sm rounded-xl px-3 py-2 bg-linen border border-peach text-espresso">
@@ -429,7 +433,8 @@ export default function SalesTab({ products, configured }: SalesTabProps) {
             {error} — lo que escribiste sigue intacto, intenta de nuevo.
           </p>
         )}
-      </div>
+        </div>
+      </details>
 
       {/* Recent sales */}
       <div className="space-y-2">
