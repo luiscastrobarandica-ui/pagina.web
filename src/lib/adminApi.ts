@@ -216,5 +216,6 @@ export async function fetchBackup(): Promise<Record<string, unknown>> {
   const [products, stock, sales, orders, settings] = await Promise.all(
     ['products', 'stock', 'sales', 'orders', 'settings'].map(all)
   );
-  return { app: 'romstil', version: 1, created_at: new Date().toISOString(), products, stock, sales, orders, settings };
+  const dtf_sales = await all('dtf_sales').catch(() => []); // tabla nueva: puede no existir aún
+  return { app: 'romstil', version: 1, created_at: new Date().toISOString(), products, stock, sales, orders, settings, dtf_sales };
 }

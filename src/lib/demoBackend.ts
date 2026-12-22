@@ -13,10 +13,11 @@ interface DemoDb {
   settings: Row[];
   visits: Row[];
   reviews: Row[];
+  dtf_sales: Row[];
 }
 
 const KEY = 'romstil_demo_db_v1';
-const EMPTY: DemoDb = { products: [], stock: [], sales: [], orders: [], settings: [], visits: [], reviews: [] };
+const EMPTY: DemoDb = { products: [], stock: [], sales: [], orders: [], settings: [], visits: [], reviews: [], dtf_sales: [] };
 let memory: DemoDb | null = null;
 /** false when the browser blocks storage (private mode, embedded previews): data then lives in memory only. */
 let persist = true;
@@ -77,6 +78,7 @@ const PK: Record<keyof DemoDb, string[]> = {
   settings: ['id'],
   visits: ['day'],
   reviews: ['id'],
+  dtf_sales: ['id'],
 };
 
 function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
@@ -305,7 +307,9 @@ export const demoFetch: typeof fetch = async (input, init) => {
           written.push(db[table][i]);
         } else {
           const fresh: Row = { ...row };
-          if ((table === 'sales' || table === 'orders' || table === 'reviews') && !fresh.id) fresh.id = uuid();
+          if ((table === 'sales' || table === 'orders' || table === 'reviews' || table === 'dtf_sales') && !fresh.id) fresh.id = uuid();
+          if (table === 'dtf_sales' && !fresh.sold_at) fresh.sold_at = new Date().toISOString();
+          if (table === 'dtf_sales' && fresh.voided === undefined) fresh.voided = false;
           if (table === 'reviews' && !fresh.created_at) fresh.created_at = new Date().toISOString();
           if (table === 'orders' && !fresh.created_at) fresh.created_at = new Date().toISOString();
           db[table].push(fresh);

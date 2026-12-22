@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { BarChart3, AlertTriangle, Coins, Shirt, Receipt, Store, ShoppingCart, Eye, Download, Loader2, ShieldCheck } from 'lucide-react';
+import { BarChart3, AlertTriangle, Coins, Shirt, Receipt, Store, ShoppingCart, Eye, Download, Loader2, ShieldCheck, Ruler } from 'lucide-react';
 import type { Product } from '../../data';
 import { fetchAllSales, fetchBackup, fetchVisits, friendlyError } from '../../lib/adminApi';
 import type { SaleRow } from '../../lib/adminApi';
 import { formatCop, todayIso } from '../../lib/format';
+import { fetchDtfSalesSince } from '../../lib/dtfSalesApi';
+import type { DtfSale } from '../../lib/dtfSalesApi';
 
 const BACKUP_KEY = 'romstil_last_backup';
 function lastBackup(): string | null {
@@ -70,6 +72,7 @@ export default function SummaryTab({ configured }: SummaryTabProps) {
   const [period, setPeriod] = useState<Period>('mes');
   const [sales, setSales] = useState<SaleRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [dtf, setDtf] = useState<DtfSale[] | null>(null);
   const [visits, setVisits] = useState<{ day: string; views: number }[] | null>(null);
   const [backingUp, setBackingUp] = useState(false);
   const [backupMsg, setBackupMsg] = useState<string | null>(null);
@@ -80,6 +83,9 @@ export default function SummaryTab({ configured }: SummaryTabProps) {
     fetchAllSales()
       .then(setSales)
       .catch(e => setError(friendlyError(e)));
+    fetchDtfSalesSince(null)
+      .then(setDtf)
+      .catch(() => setDtf(null)); // la base aún no tiene la tabla de DTF
     fetchVisits()
       .then(setVisits)
       .catch(() => setVisits([])); // la base aún no tiene la tabla de visitas
@@ -126,6 +132,19 @@ export default function SummaryTab({ configured }: SummaryTabProps) {
     const startMs = start ? Date.parse(start) : null;
     return sales.filter(s => !s.voided && (startMs == null || Date.parse(s.sold_at) >= startMs));
   }, [sales, period]);
+
+  const dtfTotals = useMemo(() => {
+    if (!dtf) return null;
+    const start = periodStart(period);
+    const startMs = start ? Date.parse(start) : null;
+    const rows = dtf.filter(s => startMs == null || Date.parse(s.sold_at) >= startMs);
+    return {
+      count: rows.length,
+      meters: rows.reduce((a, s) => a + s.meters, 0),
+      cop: rows.reduce((a, s) => a + s.price_cop, 0),
+      mounted: rows.filter(s => s.mounting).length,
+    };
+  }, [dtf, period]);
 
   const totals = useMemo(() => {
     const cop = filtered.reduce((a, s) => a + s.qty * s.unit_price_cop, 0);
@@ -245,6 +264,17 @@ export default function SummaryTab({ configured }: SummaryTabProps) {
           </p>
         </div>
       </div>
+
+      {dtfTotals && (
+        <div className="rounded-2xl border border-border bg-white p-4">
+          <p className="text-xs font-semibold text-mocha flex items-center gap-1.5"><Ruler className="w-3.5 h-3.5" /> DTF por metro</p>
+          <p className="font-display text-xl font-bold mt-1">{formatCop(dtfTotals.cop)}</p>
+          <p className="text-xs text-mocha">
+            {dtfTotals.meters.toLocaleString('es-CO', { maximumFractionDigits: 2 })} m en {dtfTotals.count} {dtfTotals.count === 1 ? 'venta' : 'ventas'} · {dtfTotals.mounted} con montaje
+          </p>
+          <p className="text-[11px] text-mocha mt-1">No se suma al total de camisetas de arriba.</p>
+        </div>
+      )}
 
       <div className="rounded-2xl border border-border bg-white p-4 space-y-4">
         <p className="text-xs font-semibold uppercase tracking-wider text-mocha flex items-center gap-1.5">

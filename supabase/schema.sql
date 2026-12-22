@@ -383,3 +383,25 @@ create policy "admin delete review photos" on storage.objects
 update public.settings
    set data = jsonb_set(data, '{hours}', to_jsonb('Lunes a sábado · 8:00 a. m. – 6:00 p. m.'::text)), updated_at = now()
  where id = 1 and data->>'hours' = 'Lun a Sáb · 9 am – 6 pm';
+
+-- ---------- Ventas de DTF por metro ----------
+-- Registro aparte de las camisetas: cliente, metros, si lleva montaje (planchado en la prenda) y precio.
+create table if not exists public.dtf_sales (
+  id            uuid primary key default gen_random_uuid(),
+  sold_at       timestamptz not null default now(),
+  customer_name text not null check (char_length(trim(customer_name)) between 1 and 80),
+  meters        numeric(6,2) not null check (meters > 0 and meters <= 1000),
+  mounting      boolean not null default false,
+  price_cop     integer not null check (price_cop >= 0),
+  payment       text not null check (payment in ('Efectivo','Nequi','Llave Bre-B','Transferencia','Tarjeta','Otro')),
+  note          text check (note is null or char_length(note) <= 300),
+  voided        boolean not null default false,
+  created_by    uuid default auth.uid(),
+  created_at    timestamptz not null default now()
+);
+create index if not exists dtf_sales_sold_at_idx on public.dtf_sales (sold_at desc);
+alter table public.dtf_sales enable row level security;
+drop policy if exists "admin manage dtf sales" on public.dtf_sales;
+create policy "admin manage dtf sales" on public.dtf_sales
+  for all to authenticated using (true) with check (true);
+grant select, insert, update on public.dtf_sales to authenticated;
