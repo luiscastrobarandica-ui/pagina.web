@@ -228,13 +228,30 @@ export default function SummaryTab({ configured }: SummaryTabProps) {
       </div>
 
       <div className="rounded-2xl bg-espresso text-bone p-5 text-center">
-        <p className="text-xs uppercase tracking-widest text-peach font-semibold">Total vendido</p>
-        <p className="font-display text-4xl font-bold mt-1">{formatCop(totals.cop)}</p>
-        <div className="flex justify-center gap-6 mt-3 text-sm text-bone/70">
-          <span className="flex items-center gap-1.5"><Shirt className="w-4 h-4" /> {totals.units} camisetas</span>
-          <span className="flex items-center gap-1.5"><Receipt className="w-4 h-4" /> {totals.count} ventas</span>
+        <p className="text-xs uppercase tracking-widest text-peach font-semibold">Total general</p>
+        <p className="font-display text-4xl font-bold mt-1">{formatCop(totals.cop + (dtfTotals?.cop ?? 0))}</p>
+        <p className="text-xs text-bone/70 mt-1">Camisetas + DTF por metro</p>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <div className="rounded-2xl border-2 border-brand/40 bg-white p-4">
+          <p className="text-xs font-semibold text-mocha flex items-center gap-1.5"><Shirt className="w-3.5 h-3.5" /> Camisetas</p>
+          <p className="font-display text-xl font-bold mt-1">{formatCop(totals.cop)}</p>
+          <p className="text-xs text-mocha">
+            {totals.units} und · {totals.count} {totals.count === 1 ? 'venta' : 'ventas'}
+          </p>
+        </div>
+        <div className="rounded-2xl border-2 border-brand/40 bg-white p-4">
+          <p className="text-xs font-semibold text-mocha flex items-center gap-1.5"><Ruler className="w-3.5 h-3.5" /> DTF</p>
+          <p className="font-display text-xl font-bold mt-1">{formatCop(dtfTotals?.cop ?? 0)}</p>
+          <p className="text-xs text-mocha">
+            {dtfTotals
+              ? `${dtfTotals.meters.toLocaleString('es-CO', { maximumFractionDigits: 2 })} m · ${dtfTotals.count} ${dtfTotals.count === 1 ? 'venta' : 'ventas'} · ${dtfTotals.mounted} con montaje`
+              : 'Sin datos de DTF'}
+          </p>
         </div>
       </div>
+
 
       {visitsInPeriod != null && (
         <div className="rounded-2xl border border-border bg-white p-4 flex items-center justify-between gap-3">
@@ -248,6 +265,9 @@ export default function SummaryTab({ configured }: SummaryTabProps) {
         </div>
       )}
 
+      <p className="text-xs font-semibold uppercase tracking-wider text-mocha -mb-2 flex items-center gap-1.5">
+        <Receipt className="w-3.5 h-3.5" /> Camisetas por canal
+      </p>
       <div className="grid grid-cols-2 gap-3">
         <div className="rounded-2xl border border-border bg-white p-4">
           <p className="text-xs font-semibold text-mocha flex items-center gap-1.5"><Store className="w-3.5 h-3.5" /> Tienda física</p>
@@ -264,17 +284,6 @@ export default function SummaryTab({ configured }: SummaryTabProps) {
           </p>
         </div>
       </div>
-
-      {dtfTotals && (
-        <div className="rounded-2xl border border-border bg-white p-4">
-          <p className="text-xs font-semibold text-mocha flex items-center gap-1.5"><Ruler className="w-3.5 h-3.5" /> DTF por metro</p>
-          <p className="font-display text-xl font-bold mt-1">{formatCop(dtfTotals.cop)}</p>
-          <p className="text-xs text-mocha">
-            {dtfTotals.meters.toLocaleString('es-CO', { maximumFractionDigits: 2 })} m en {dtfTotals.count} {dtfTotals.count === 1 ? 'venta' : 'ventas'} · {dtfTotals.mounted} con montaje
-          </p>
-          <p className="text-[11px] text-mocha mt-1">No se suma al total de camisetas de arriba.</p>
-        </div>
-      )}
 
       <div className="rounded-2xl border border-border bg-white p-4 space-y-4">
         <p className="text-xs font-semibold uppercase tracking-wider text-mocha flex items-center gap-1.5">
